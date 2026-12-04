@@ -33,12 +33,6 @@ void Foam::solvers::multicomponentShockFluid::momentumPredictor()
 {
     volVectorField& U(U_);
 
-    const surfaceVectorField phiUp
-    (
-        (aphiv_pos()*rhoU_pos() + aphiv_neg()*rhoU_neg())
-      + (a_pos()*p_pos() + a_neg()*p_neg())*mesh.Sf()
-    );
-
     // Construct the divDevTau matrix first
     // so that the maxwellSlipU BC can access the explicit part
     tmp<fvVectorMatrix> divDevTau;
@@ -49,10 +43,20 @@ void Foam::solvers::multicomponentShockFluid::momentumPredictor()
 
     fvVectorMatrix UEqn
     (
-        fvm::ddt(rho, U) + fvc::div(phiUp)
+        fvm::ddt(rho, U)
       ==
         fvModels().source(rho, U)
     );
+
+    if (splitEnabled())
+    {
+        // Reference the same post-advection state on every outer corrector.
+        UEqn -= splitDdtU_().internalField();
+    }
+    else
+    {
+        UEqn += fvc::div(momentumFlux());
+    }
 
     if (!inviscid)
     {

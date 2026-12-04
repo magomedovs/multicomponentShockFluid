@@ -15,6 +15,7 @@ FoamFile
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 fluxScheme      Kurganov;
+hyperbolicTimeScheme SSPRK43;
 
 ddtSchemes
 {

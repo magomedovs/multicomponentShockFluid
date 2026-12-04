@@ -128,4 +128,53 @@ void Foam::solvers::multicomponentShockFluid::fluxPredictor()
 }
 
 
+Foam::tmp<Foam::surfaceVectorField>
+Foam::solvers::multicomponentShockFluid::momentumFlux() const
+{
+    return
+        aphiv_pos()*rhoU_pos() + aphiv_neg()*rhoU_neg()
+      + (a_pos()*p_pos() + a_neg()*p_neg())*mesh.Sf();
+}
+
+
+Foam::tmp<Foam::surfaceScalarField>
+Foam::solvers::multicomponentShockFluid::speciesFlux
+(
+    const volScalarField& Yi
+) const
+{
+    return surfaceScalarField::New
+    (
+        "phiYi",
+        aphiv_pos()*rho_pos()*interpolate(Yi, pos(), "Yi")
+      + aphiv_neg()*rho_neg()*interpolate(Yi, neg(), "Yi")
+    );
+}
+
+
+Foam::tmp<Foam::surfaceScalarField>
+Foam::solvers::multicomponentShockFluid::energyFlux() const
+{
+    const volScalarField& e = thermo.he();
+    const surfaceScalarField e_pos(interpolate(e, pos(), thermo.T().name()));
+    const surfaceScalarField e_neg(interpolate(e, neg(), thermo.T().name()));
+
+    tmp<surfaceScalarField> flux = surfaceScalarField::New
+    (
+        "phiEp",
+        aphiv_pos()*(rho_pos()*(e_pos + 0.5*magSqr(U_pos())) + p_pos())
+      + aphiv_neg()*(rho_neg()*(e_neg + 0.5*magSqr(U_neg())) + p_neg())
+      + aSf()*(p_pos() - p_neg())
+    );
+
+    // Make the flux for pressure work absolute.
+    if (mesh.moving())
+    {
+        flux.ref() += mesh.phi()*(a_pos()*p_pos() + a_neg()*p_neg());
+    }
+
+    return flux;
+}
+
+
 // ************************************************************************* //

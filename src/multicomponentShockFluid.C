@@ -26,6 +26,7 @@ License
 #include "multicomponentShockFluid.H"
 #include "fvMeshStitcher.H"
 #include "localEulerDdtScheme.H"
+#include "fvcDdt.H"
 #include "hydrostaticInitialisation.H"
 #include "fvcMeshPhi.H"
 #include "fvcVolumeIntegrate.H"
@@ -46,6 +47,105 @@ namespace solvers
 
 
 // * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
+
+Foam::solvers::multicomponentShockFluid::HyperbolicTimeScheme
+Foam::solvers::multicomponentShockFluid::readHyperbolicTimeScheme
+(
+    const fvMesh& mesh
+)
+{
+    const word scheme
+    (
+        mesh.schemes().lookupOrDefault<word>("hyperbolicTimeScheme", "legacy")
+    );
+
+    if (scheme == "legacy")
+    {
+        return HyperbolicTimeScheme::legacy;
+    }
+    if (scheme == "SSPRK2")
+    {
+        return HyperbolicTimeScheme::SSPRK2;
+    }
+    if (scheme == "SSPRK3")
+    {
+        return HyperbolicTimeScheme::SSPRK3;
+    }
+    if (scheme == "SSPRK43")
+    {
+        return HyperbolicTimeScheme::SSPRK43;
+    }
+
+    FatalIOErrorInFunction(mesh.schemes())
+        << "Unknown hyperbolicTimeScheme " << scheme << nl
+        << "Valid values are legacy, SSPRK2, SSPRK3 and SSPRK43"
+        << exit(FatalIOError);
+
+    return HyperbolicTimeScheme::legacy;
+}
+
+
+bool Foam::solvers::multicomponentShockFluid::splitEnabled() const
+{
+    return hyperbolicTimeScheme_ != HyperbolicTimeScheme::legacy;
+}
+
+
+void Foam::solvers::multicomponentShockFluid::validateSplitConfiguration() const
+{
+    if
+    (
+        !transient() || LTS || mesh.dynamic() || mesh.moving()
+     || mesh.stitcher().stitches()
+    )
+    {
+        FatalErrorInFunction
+            << "SSP-RK requires a stationary mesh and global transient time "
+            << "stepping" << exit(FatalError);
+    }
+
+    if (!pimple.flow() || !pimple.thermophysics())
+    {
+        FatalErrorInFunction
+            << "SSP-RK requires both flow and thermophysics to be enabled"
+            << exit(FatalError);
+    }
+
+    if
+    (
+        fvModels().addsSupToField(rho.name())
+     || fvConstraints().constrainsField(rho.name())
+    )
+    {
+        FatalErrorInFunction
+            << "SSP-RK holds density fixed during implicit transport and "
+            << "requires a case without density sources or constraints"
+            << exit(FatalError);
+    }
+
+    const auto requireEuler = [this](const word& fieldName)
+    {
+        const word key("ddt(" + rho.name() + ',' + fieldName + ')');
+        Istream& scheme = mesh.schemes().ddt(key);
+        const word name(scheme);
+
+        if (name != "Euler")
+        {
+            FatalIOErrorInFunction(scheme)
+                << "SSP-RK requires the Euler ddt scheme for " << key
+                << exit(FatalIOError);
+        }
+    };
+
+    requireEuler(U.name());
+    requireEuler(thermo.he().name());
+    requireEuler(K.name());
+    forAll(Y, i)
+    {
+        requireEuler(Y[i].name());
+    }
+}
+
 
 void Foam::solvers::multicomponentShockFluid::correctCoNum(const surfaceScalarField& amaxSf)
 {
@@ -188,6 +288,8 @@ Foam::solvers::multicomponentShockFluid::multicomponentShockFluid(fvMesh& mesh)
         mesh.schemes().lookupOrDefault<word>("fluxScheme", "Kurganov")
     ),
 
+    hyperbolicTimeScheme_(readHyperbolicTimeScheme(mesh)),
+
     thermo(thermo_),
     p(p_),
     rho(rho_),
@@ -199,6 +301,11 @@ Foam::solvers::multicomponentShockFluid::multicomponentShockFluid(fvMesh& mesh)
     //inviscid = true; 
     
     thermo.validate(type(), "e");
+
+    if (splitEnabled())
+    {
+        validateSplitConfiguration();
+    }
 
     if (momentumTransport.valid())
     {
@@ -252,6 +359,11 @@ Foam::solvers::multicomponentShockFluid::~multicomponentShockFluid()
 
 void Foam::solvers::multicomponentShockFluid::preSolve()
 {
+    if (splitEnabled())
+    {
+        validateSplitConfiguration();
+    }
+
     {
         const surfaceScalarField amaxSf
         (
@@ -285,6 +397,38 @@ void Foam::solvers::multicomponentShockFluid::preSolve()
 
 void Foam::solvers::multicomponentShockFluid::prePredictor()
 {
+    if (splitEnabled())
+    {
+        if (pimple.firstIter())
+        {
+            // Preserve physical time history before changing the current fields.
+            rho_.oldTime();
+            U_.oldTime();
+            thermo_.he().oldTime();
+            K.oldTime();
+            p_.oldTime();
+            thermo_.T().oldTime();
+            forAll(Y_, i)
+            {
+                Y_[i].oldTime();
+            }
+
+            advanceSplitChemistry();
+            advanceHyperbolic();
+
+            // Cancel the physical old-time terms in the implicit equations.
+            splitDdtU_ = fvc::ddt(rho_, U_);
+            splitDdtE_ = fvc::ddt(rho_, thermo_.he());
+            splitDdtK_ = fvc::ddt(rho_, K);
+            splitDdtY_.setSize(Y_.size());
+            forAll(Y_, i)
+            {
+                splitDdtY_.set(i, fvc::ddt(rho_, Y_[i]).ptr());
+            }
+        }
+        return;
+    }
+
     fluxPredictor();
     correctDensity();
 }
@@ -327,7 +471,17 @@ void Foam::solvers::multicomponentShockFluid::thermophysicalTransportCorrector()
 
 
 void Foam::solvers::multicomponentShockFluid::postSolve()
-{}
+{
+    if (splitEnabled())
+    {
+        // Use the completed state for the next acoustic Courant number.
+        fluxPredictor();
+        splitDdtU_.clear();
+        splitDdtY_.clear();
+        splitDdtE_.clear();
+        splitDdtK_.clear();
+    }
+}
 
 
 // ************************************************************************* //

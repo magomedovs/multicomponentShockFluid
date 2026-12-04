@@ -29,13 +29,13 @@ setConfig
     axis    x;
 }
 
-interpolationScheme     cellPointFace; //cellPointFace cellPoint cell
+interpolationScheme cell;
 
 sets
 (
     line
     {
-        type     lineFace;
+        type     lineCell;
 
         $setConfig;
         start $start;
