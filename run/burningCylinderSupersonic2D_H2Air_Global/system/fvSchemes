@@ -16,6 +16,8 @@ FoamFile
 
 fluxScheme      Kurganov;
 hyperbolicTimeScheme SSPRK43;
+// CrankNicolson selects symmetric SSP-RK / diffusion / SSP-RK splitting.
+diffusionTimeScheme CrankNicolson;
 
 ddtSchemes
 {

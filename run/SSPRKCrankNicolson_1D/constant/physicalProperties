@@ -1,0 +1,54 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  =========                 |
+  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
+   \\    /   O peration     | Website:  https://openfoam.org
+    \\  /    A nd           | Version:  14
+     \\/     M anipulation  |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    object      physicalProperties;
+}
+
+thermoType
+{
+    type            hePsiThermo;
+    mixture         multicomponentMixture;
+    transport       const;
+    thermo          hConst;
+    energy          sensibleInternalEnergy;
+    equationOfState perfectGas;
+    specie          specie;
+}
+
+species         (inertA inertB);
+defaultSpecie   inertB;
+
+inertA
+{
+    specie
+    {
+        molWeight   28;
+    }
+
+    thermodynamics
+    {
+        Cp          1040;
+        hf          0;
+    }
+
+    transport
+    {
+        mu          100;
+        Pr          0.71;
+    }
+}
+
+inertB
+{
+    $inertA;
+}
+
+// ************************************************************************* //

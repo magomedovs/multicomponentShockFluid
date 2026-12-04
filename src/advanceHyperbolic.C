@@ -29,7 +29,10 @@ License
 
 #include <cmath>
 
-void Foam::solvers::multicomponentShockFluid::advanceHyperbolic()
+void Foam::solvers::multicomponentShockFluid::advanceHyperbolic
+(
+    const scalar deltaT
+)
 {
     // Shu-Osher coefficients for Qnext = a*Qinitial + b*Qstage + c*dt*L(Qstage).
     struct Stage
@@ -143,7 +146,7 @@ void Foam::solvers::multicomponentShockFluid::advanceHyperbolic()
         const Stage& stage = stages[stagei];
         const scalar a = stage.initialWeight;
         const scalar b = stage.stageWeight;
-        const scalar dt = stage.residualWeight*runTime.deltaTValue();
+        const scalar dt = stage.residualWeight*deltaT;
 
         // The registered fields still describe the input state of this stage.
         stageRho =

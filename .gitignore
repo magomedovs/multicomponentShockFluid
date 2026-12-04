@@ -15,3 +15,5 @@ lnInclude/
 linux*
 
 postprocess/
+
+log.*

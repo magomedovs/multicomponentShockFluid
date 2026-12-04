@@ -159,21 +159,39 @@ private:
     //- Explicit time integration selected in fvSchemes
     HyperbolicTimeScheme hyperbolicTimeScheme_;
 
+    enum class DiffusionTimeScheme { Euler, CrankNicolson };
+
+    DiffusionTimeScheme diffusionTimeScheme_;
+
     //- Time derivatives at the end of advection, fixed across outer correctors
     tmp<volVectorField> splitDdtU_;
     PtrList<volScalarField> splitDdtY_;
     tmp<volScalarField> splitDdtE_;
     tmp<volScalarField> splitDdtK_;
 
+    //- Full parabolic residual at the start of CN, fixed across PIMPLE passes
+    bool diffusionStartCached_ = false;
+    tmp<volVectorField> diffusionStartU_;
+    PtrList<volScalarField> diffusionStartY_;
+    tmp<volScalarField> diffusionStartE_;
+
     // Private Member Functions
 
         static HyperbolicTimeScheme readHyperbolicTimeScheme(const fvMesh&);
 
+        static DiffusionTimeScheme readDiffusionTimeScheme(const fvMesh&);
+
         bool splitEnabled() const;
+
+        bool crankNicolson() const;
+
+        scalar diffusionWeight() const;
+
+        void cacheDiffusionStart();
 
         void validateSplitConfiguration() const;
 
-        void advanceHyperbolic();
+        void advanceHyperbolic(const scalar deltaT);
 
         void advanceSplitChemistry();
 

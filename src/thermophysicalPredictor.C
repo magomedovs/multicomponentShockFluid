@@ -96,6 +96,7 @@ void Foam::solvers::multicomponentShockFluid::advanceSplitChemistry()
 void Foam::solvers::multicomponentShockFluid::thermophysicalPredictor()
 {
     const bool split = splitEnabled();
+    const scalar theta = diffusionWeight();
     if (!split)
     {
         reaction->correct();
@@ -109,7 +110,7 @@ void Foam::solvers::multicomponentShockFluid::thermophysicalPredictor()
         {
             fvScalarMatrix YiEqn
             (
-                fvm::ddt(rho, Yi) == fvModels().source(rho, Yi)
+                fvm::ddt(rho, Yi) == theta*fvModels().source(rho, Yi)
             );
 
             if (split)
@@ -124,7 +125,12 @@ void Foam::solvers::multicomponentShockFluid::thermophysicalPredictor()
 
             if (!inviscid)
             {
-                YiEqn += thermophysicalTransport->divj(Yi);
+                YiEqn += theta*thermophysicalTransport->divj(Yi);
+            }
+
+            if (crankNicolson())
+            {
+                YiEqn += 0.5*diffusionStartY_[i].internalField();
             }
 
             YiEqn.relax();
@@ -157,7 +163,7 @@ void Foam::solvers::multicomponentShockFluid::thermophysicalPredictor()
     (
         fvm::ddt(rho, e) + fvc::ddt(rho, K)
      ==
-        fvModels().source(rho, e)
+        theta*fvModels().source(rho, e)
     );
 
     if (split)
@@ -186,7 +192,13 @@ void Foam::solvers::multicomponentShockFluid::thermophysicalPredictor()
             devTau() & UFace
         );
 
-        EEqn += thermophysicalTransport->divq(e) + fvc::div(devTauDotU);
+        EEqn += theta
+           *(thermophysicalTransport->divq(e) + fvc::div(devTauDotU));
+    }
+
+    if (crankNicolson())
+    {
+        EEqn += 0.5*diffusionStartE_().internalField();
     }
 
     EEqn.relax();
