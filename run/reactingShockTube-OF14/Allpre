@@ -1,14 +1,21 @@
 #!/bin/sh
+set -e
 cd "${0%/*}" || exit                                # Run from this directory
-. ${WM_PROJECT_DIR:?}/bin/tools/RunFunctions        # Tutorial run functions
+. "${WM_PROJECT_DIR:?}/bin/tools/RunFunctions"      # Tutorial run functions
 #------------------------------------------------------------------------------
 
-runApplication chemkinToFoam \
-               chemkin/chem.inp chemkin/therm.dat chemkin/transportProperties \
-               constant/reactions constant/thermo
-               
+for initialField in 0/*.orig
+do
+    field=${initialField%.orig}
+    [ -e "$field" ] || cp "$initialField" "$field"
+done
+
 runApplication blockMesh
 runApplication setFields
-runApplication decomposePar
+
+if [ "${1:-}" != "-serial" ]
+then
+    runApplication decomposePar
+fi
 
 #------------------------------------------------------------------------------

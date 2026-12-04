@@ -154,7 +154,30 @@ protected:
 
 private:
 
+    enum class HyperbolicTimeScheme { legacy, SSPRK2, SSPRK3, SSPRK43 };
+
+    //- Explicit time integration selected in fvSchemes
+    HyperbolicTimeScheme hyperbolicTimeScheme_;
+
+    //- Time derivatives at the end of advection, fixed across outer correctors
+    tmp<volVectorField> splitDdtU_;
+    PtrList<volScalarField> splitDdtY_;
+    tmp<volScalarField> splitDdtE_;
+    tmp<volScalarField> splitDdtK_;
+
     // Private Member Functions
+
+        static HyperbolicTimeScheme readHyperbolicTimeScheme(const fvMesh&);
+
+        bool splitEnabled() const;
+
+        void validateSplitConfiguration() const;
+
+        void advanceHyperbolic();
+
+        void advanceSplitChemistry();
+
+        void closeSplitComposition();
 
         //- Set rDeltaT for LTS
         void setRDeltaT(const surfaceScalarField& amaxSf);
@@ -172,7 +195,7 @@ private:
             const VolField<Type>& vf,
             const surfaceScalarField& dir,
             const word& reconFieldName = word::null
-        )
+        ) const
         {
             tmp<SurfaceField<Type>> tsf
             (
@@ -194,6 +217,12 @@ private:
         }
 
         void fluxPredictor();
+
+        tmp<surfaceVectorField> momentumFlux() const;
+
+        tmp<surfaceScalarField> speciesFlux(const volScalarField& Yi) const;
+
+        tmp<surfaceScalarField> energyFlux() const;
 
         void clearTemporaryFields();
 

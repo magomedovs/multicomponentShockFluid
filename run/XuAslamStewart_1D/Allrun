@@ -1,15 +1,25 @@
-#!/bin/bash -e
-cd ${0%/*} || exit 1    # run from this directory
+#!/bin/sh
+set -e
+cd "${0%/*}" || exit 1
+. "${WM_PROJECT_DIR:?}/bin/tools/RunFunctions"
 
-# Source tutorial run functions
-. $WM_PROJECT_DIR/bin/tools/RunFunctions
-
-paraFoam -builtin -touch
+for field in p T U
+do
+    if [ ! -e "0/$field" ]
+    then
+        cp "0/$field.orig" "0/$field"
+    fi
+done
 
 runApplication blockMesh
 
-runApplication foamRun
+if [ "${1:-}" = "-parallel" ]
+then
+    runApplication decomposePar
+    runParallel foamRun
+    runApplication reconstructPar -time '0.2,0.4,3'
+else
+    runApplication foamRun
+fi
 
-runApplication -s sampleAlongLine foamPostProcess -time '0.2, 0.4, 3' -func sampleAlongLine
-
-#------------------------------------------------------------------------------
+runApplication -s sampleAlongLine foamPostProcess -time '0.2,0.4,3' -func sampleAlongLine

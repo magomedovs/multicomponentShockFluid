@@ -27,13 +27,79 @@ License
 #include "fvmDdt.H"
 #include "fvcDiv.H"
 #include "fvcDdt.H"
+#include "linear.H"
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
 
+void Foam::solvers::multicomponentShockFluid::closeSplitComposition()
+{
+    const label defaultSpecie = thermo_.defaultSpecie();
+    if (defaultSpecie < 0)
+    {
+        return;
+    }
+
+    volScalarField& defaultY = Y_[defaultSpecie];
+    scalarField& defaultFraction = defaultY.primitiveFieldRef();
+    defaultFraction = 1;
+
+    forAll(Y_, i)
+    {
+        volScalarField& Yi = Y_[i];
+        if (thermo_.solveSpecie(i))
+        {
+            Yi.max(scalar(0));
+        }
+        if (i != defaultSpecie)
+        {
+            defaultFraction -= Yi.primitiveField();
+        }
+    }
+
+    defaultY.max(scalar(0));
+    defaultY.correctBoundaryConditions();
+}
+
+
+void Foam::solvers::multicomponentShockFluid::advanceSplitChemistry()
+{
+    if (reaction->type() == "none")
+    {
+        return;
+    }
+
+    // Integrated chemistry starts from the physical old-time fields.
+    reaction->correct();
+    const tmp<volScalarField> heatRelease = reaction->Qdot();
+
+    forAll(Y_, i)
+    {
+        if (thermo_.solveSpecie(i))
+        {
+            volScalarField& Yi = Y_[i];
+            fvScalarMatrix YiEqn(fvm::ddt(rho, Yi) == reaction->R(Yi));
+            YiEqn.solve("Yi");
+        }
+    }
+
+    closeSplitComposition();
+
+    volScalarField& e = thermo_.he();
+    fvScalarMatrix EEqn(fvm::ddt(rho, e) == heatRelease);
+    EEqn.solve();
+
+    thermo_.correct();
+    pressureCorrector();
+}
+
+
 void Foam::solvers::multicomponentShockFluid::thermophysicalPredictor()
 {
-
-    reaction->correct();
+    const bool split = splitEnabled();
+    if (!split)
+    {
+        reaction->correct();
+    }
 
     forAll(Y, i)
     {
@@ -41,24 +107,20 @@ void Foam::solvers::multicomponentShockFluid::thermophysicalPredictor()
 
         if (thermo_.solveSpecie(i))
         {
-            const word YiName = "Yi";
-            const surfaceScalarField Yi_pos(interpolate(Yi, pos, YiName));
-            const surfaceScalarField Yi_neg(interpolate(Yi, neg, YiName));
-
-            surfaceScalarField phiYi
-            (
-                "phiYi",
-                aphiv_pos()*rho_pos()*Yi_pos + aphiv_neg()*rho_neg()*Yi_neg
-            );
-            
             fvScalarMatrix YiEqn
             (
-                fvm::ddt(rho, Yi)
-              + fvc::div(phiYi)
-             ==
-                reaction->R(Yi)
-              + fvModels().source(rho, Yi)
+                fvm::ddt(rho, Yi) == fvModels().source(rho, Yi)
             );
+
+            if (split)
+            {
+                YiEqn -= splitDdtY_[i].internalField();
+            }
+            else
+            {
+                YiEqn += fvc::div(speciesFlux(Yi));
+                YiEqn -= reaction->R(Yi);
+            }
 
             if (!inviscid)
             {
@@ -79,43 +141,49 @@ void Foam::solvers::multicomponentShockFluid::thermophysicalPredictor()
         }
     }
 
-    thermo_.normaliseY();
+    if (split)
+    {
+        closeSplitComposition();
+    }
+    else
+    {
+        thermo_.normaliseY();
+    }
 
 
     volScalarField& e = thermo_.he();
 
-    const surfaceScalarField e_pos(interpolate(e, pos, thermo.T().name()));
-    const surfaceScalarField e_neg(interpolate(e, neg, thermo.T().name()));
-
-    surfaceScalarField phiEp
-    (
-        "phiEp",
-        aphiv_pos()*(rho_pos()*(e_pos + 0.5*magSqr(U_pos())) + p_pos())
-      + aphiv_neg()*(rho_neg()*(e_neg + 0.5*magSqr(U_neg())) + p_neg())
-      + aSf()*(p_pos() - p_neg())
-    );
-
-    // Make flux for pressure-work absolute
-    if (mesh.moving())
-    {
-        phiEp += mesh.phi()*(a_pos()*p_pos() + a_neg()*p_neg());
-    }
-
     fvScalarMatrix EEqn
     (
-        fvm::ddt(rho, e) + fvc::div(phiEp)
-      + fvc::ddt(rho, K)
+        fvm::ddt(rho, e) + fvc::ddt(rho, K)
      ==
-        reaction->Qdot()
-      + fvModels().source(rho, e)
+        fvModels().source(rho, e)
     );
+
+    if (split)
+    {
+        // The kinetic and internal energy terms share the same reference.
+        EEqn -= splitDdtE_().internalField();
+        EEqn -= splitDdtK_().internalField();
+    }
+    else
+    {
+        EEqn += fvc::div(energyFlux());
+        EEqn -= reaction->Qdot();
+    }
 
     if (!inviscid)
     {
+        const surfaceVectorField UFace
+        (
+            split
+          ? linearInterpolate(U)
+          : a_pos()*U_pos() + a_neg()*U_neg()
+        );
         const surfaceScalarField devTauDotU
         (
             "devTauDotU",
-            devTau() & (a_pos()*U_pos() + a_neg()*U_neg())
+            devTau() & UFace
         );
 
         EEqn += thermophysicalTransport->divq(e) + fvc::div(devTauDotU);
