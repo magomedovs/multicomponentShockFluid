@@ -289,7 +289,7 @@ Foam::solvers::multicomponentShockFluid::multicomponentShockFluid(fvMesh& mesh)
     
     inviscid
     (
-        max(thermo_.mu().primitiveField()) > 0
+        gMax(thermo_.mu().primitiveField()) > 0
         ? false
         : true
     ),
