@@ -91,6 +91,45 @@ bool Foam::solvers::multicomponentShockFluid::splitEnabled() const
 }
 
 
+Foam::solvers::multicomponentShockFluid::DiffusionTimeScheme
+Foam::solvers::multicomponentShockFluid::readDiffusionTimeScheme
+(
+    const fvMesh& mesh
+)
+{
+    const word scheme
+    (
+        mesh.schemes().lookupOrDefault<word>("diffusionTimeScheme", "Euler")
+    );
+
+    if (scheme == "Euler")
+    {
+        return DiffusionTimeScheme::Euler;
+    }
+    if (scheme == "CrankNicolson")
+    {
+        return DiffusionTimeScheme::CrankNicolson;
+    }
+
+    FatalIOErrorInFunction(mesh.schemes())
+        << "Unknown diffusionTimeScheme " << scheme << nl
+        << "Valid values are Euler and CrankNicolson" << exit(FatalIOError);
+    return DiffusionTimeScheme::Euler;
+}
+
+
+bool Foam::solvers::multicomponentShockFluid::crankNicolson() const
+{
+    return diffusionTimeScheme_ == DiffusionTimeScheme::CrankNicolson;
+}
+
+
+Foam::scalar Foam::solvers::multicomponentShockFluid::diffusionWeight() const
+{
+    return crankNicolson() ? 0.5 : 1;
+}
+
+
 void Foam::solvers::multicomponentShockFluid::validateSplitConfiguration() const
 {
     if
@@ -132,7 +171,9 @@ void Foam::solvers::multicomponentShockFluid::validateSplitConfiguration() const
         if (name != "Euler")
         {
             FatalIOErrorInFunction(scheme)
-                << "SSP-RK requires the Euler ddt scheme for " << key
+                << "SSP-RK requires the Euler ddt scheme for " << key << nl
+                << "Select time-centred split diffusion with the separate "
+                << "diffusionTimeScheme CrankNicolson entry"
                 << exit(FatalIOError);
         }
     };
@@ -290,6 +331,8 @@ Foam::solvers::multicomponentShockFluid::multicomponentShockFluid(fvMesh& mesh)
 
     hyperbolicTimeScheme_(readHyperbolicTimeScheme(mesh)),
 
+    diffusionTimeScheme_(readDiffusionTimeScheme(mesh)),
+
     thermo(thermo_),
     p(p_),
     rho(rho_),
@@ -301,6 +344,13 @@ Foam::solvers::multicomponentShockFluid::multicomponentShockFluid(fvMesh& mesh)
     //inviscid = true; 
     
     thermo.validate(type(), "e");
+
+    if (crankNicolson() && !splitEnabled())
+    {
+        FatalIOErrorInFunction(mesh.schemes())
+            << "diffusionTimeScheme CrankNicolson requires an SSP-RK "
+            << "hyperbolicTimeScheme" << exit(FatalIOError);
+    }
 
     if (splitEnabled())
     {
@@ -414,7 +464,13 @@ void Foam::solvers::multicomponentShockFluid::prePredictor()
             }
 
             advanceSplitChemistry();
-            advanceHyperbolic();
+            // CN uses H(dt/2) D(dt) H(dt/2), a symmetric Strang split.
+            // Chemistry retains its existing integration ahead of this split.
+            advanceHyperbolic
+            (
+                (crankNicolson() ? 0.5 : 1)*runTime.deltaTValue()
+            );
+            diffusionStartCached_ = false;
 
             // Cancel the physical old-time terms in the implicit equations.
             splitDdtU_ = fvc::ddt(rho_, U_);
@@ -474,12 +530,21 @@ void Foam::solvers::multicomponentShockFluid::postSolve()
 {
     if (splitEnabled())
     {
+        if (crankNicolson())
+        {
+            // Every outer pass has solved the same CN step. Apply the second
+            // hyperbolic half-step only after the outer loop has finished.
+            advanceHyperbolic(0.5*runTime.deltaTValue());
+        }
         // Use the completed state for the next acoustic Courant number.
         fluxPredictor();
         splitDdtU_.clear();
         splitDdtY_.clear();
         splitDdtE_.clear();
         splitDdtK_.clear();
+        diffusionStartU_.clear();
+        diffusionStartY_.clear();
+        diffusionStartE_.clear();
     }
 }
 

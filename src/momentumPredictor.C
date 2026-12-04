@@ -33,6 +33,15 @@ void Foam::solvers::multicomponentShockFluid::momentumPredictor()
 {
     volVectorField& U(U_);
 
+    if (crankNicolson() && !diffusionStartCached_)
+    {
+        // Transport predictors have run, but U, e and Y still describe the
+        // fixed input to diffusion. Cache every old residual before solving U.
+        cacheDiffusionStart();
+    }
+
+    const scalar theta = diffusionWeight();
+
     // Construct the divDevTau matrix first
     // so that the maxwellSlipU BC can access the explicit part
     tmp<fvVectorMatrix> divDevTau;
@@ -45,7 +54,7 @@ void Foam::solvers::multicomponentShockFluid::momentumPredictor()
     (
         fvm::ddt(rho, U)
       ==
-        fvModels().source(rho, U)
+        theta*fvModels().source(rho, U)
     );
 
     if (splitEnabled())
@@ -60,7 +69,12 @@ void Foam::solvers::multicomponentShockFluid::momentumPredictor()
 
     if (!inviscid)
     {
-        UEqn += divDevTau();
+        UEqn += theta*divDevTau();
+    }
+
+    if (crankNicolson())
+    {
+        UEqn += 0.5*diffusionStartU_().internalField();
     }
 
     UEqn.relax();
