@@ -130,7 +130,7 @@ void Foam::solvers::multicomponentShockFluid::thermophysicalPredictor()
 
             if (crankNicolson())
             {
-                YiEqn += 0.5*diffusionStartY_[i].internalField();
+                YiEqn += (1 - theta)*diffusionStartY_[i].internalField();
             }
 
             YiEqn.relax();
@@ -198,7 +198,7 @@ void Foam::solvers::multicomponentShockFluid::thermophysicalPredictor()
 
     if (crankNicolson())
     {
-        EEqn += 0.5*diffusionStartE_().internalField();
+        EEqn += (1 - theta)*diffusionStartE_().internalField();
     }
 
     EEqn.relax();
