@@ -6,14 +6,14 @@ Run `./Allrun` with OpenFOAM Foundation 14 and the rebuilt module, or
 `./Allrun-parallel` for two MPI ranks. The case uses 32 cells,
 `advectionTimeScheme SSPRK2`, and `diffusionTimeScheme CrankNicolson`.
 It runs for 80 physical steps to 0.0001 s and uses four
-`diffusionCorrectors` per half-step. The implicit equations use
+`diffusionCorrectors` for the full diffusion step. The implicit equations use
 `PBiCGStab`. The case writes every ten steps and samples the final
 profiles with `sampleAlongLine`.
 
-The timestep starts with a Crank–Nicolson diffusion half-step, advances
-SSPRK2 for the full step, then finishes with another diffusion half-step.
-Selecting `diffusionTimeScheme Euler` uses backward Euler for both
-half-steps. The `ddtSchemes` default is `Euler`.
+Each timestep advances SSPRK2 for half a step, applies Crank–Nicolson
+diffusion for a full step, and advances SSPRK2 for the second half-step.
+Selecting `diffusionTimeScheme Euler` uses backward Euler for the full
+diffusion step. The `ddtSchemes` default is `Euler`.
 
 Run `python3 checkCrankNicolson.py` with NumPy installed to check
 diffusion-mode attenuation, total energy conservation, PIMPLE

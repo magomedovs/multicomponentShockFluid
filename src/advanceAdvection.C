@@ -159,10 +159,16 @@ bool validMass(const scalarField& mass)
 } // End namespace Foam
 
 
-void Foam::solvers::multicomponentShockFluid::advanceAdvection(const scalar dt)
+void Foam::solvers::multicomponentShockFluid::advanceAdvection
+(
+    const scalar dt,
+    const scalar startFraction,
+    const scalar endFraction
+)
 {
     // Shu–Osher coefficients for Qnext = a*Qinitial + b*Qstage + c*dt*L(Qstage).
     List<Stage> stages;
+    const char* schemeName = "Euler";
     switch (advectionScheme_)
     {
         case AdvectionScheme::Euler:
@@ -170,10 +176,12 @@ void Foam::solvers::multicomponentShockFluid::advanceAdvection(const scalar dt)
             break;
 
         case AdvectionScheme::SSPRK2:
+            schemeName = "SSPRK2";
             stages = {{0, 1, 1}, {0.5, 0.5, 0.5}};
             break;
 
         case AdvectionScheme::SSPRK3:
+            schemeName = "SSPRK3";
             stages =
             {
                 {0, 1, 1},
@@ -183,6 +191,7 @@ void Foam::solvers::multicomponentShockFluid::advanceAdvection(const scalar dt)
             break;
 
         case AdvectionScheme::SSPRK43:
+            schemeName = "SSPRK43";
             stages =
             {
                 {0, 1, 0.5},
@@ -192,6 +201,9 @@ void Foam::solvers::multicomponentShockFluid::advanceAdvection(const scalar dt)
             };
             break;
     }
+
+    Info<< "Advancing advection (" << schemeName << ", " << fluxScheme_
+        << ", stages = " << stages.size() << "), dt = " << dt << " s" << endl;
 
     volScalarField& e = thermo_.he();
     const Foam::fvModels& models = fvModels();
@@ -235,7 +247,8 @@ void Foam::solvers::multicomponentShockFluid::advanceAdvection(const scalar dt)
 
     const scalarField& meshVolume = mesh.V().primitiveField();
     const scalarField volumeChange(meshVolume - stepStartVolumes_);
-    scalarField stageVolume(stepStartVolumes_);
+    const scalar fractionSpan = endFraction - startFraction;
+    scalarField stageVolume(stepStartVolumes_ + startFraction*volumeChange);
     scalar stageTime = 0;
 
     const ConservedState initial(stageVolume, rho_, U_, e, Y_);
@@ -331,10 +344,12 @@ void Foam::solvers::multicomponentShockFluid::advanceAdvection(const scalar dt)
             }
         }
 
-        // Integrate the mesh volume with the same coefficients as the cell
-        // amounts. The swept-volume flux is fixed over the physical step.
+        // The global swept-volume flux stays fixed throughout the step.
+        // Apply the Shu–Osher coefficients to the volume change over this
+        // advection interval, starting at its own physical time fraction.
         stageTime = stage.stageWeight*stageTime + stage.residualWeight;
-        stageVolume = stepStartVolumes_ + stageTime*volumeChange;
+        const scalar stageFraction = startFraction + stageTime*fractionSpan;
+        stageVolume = stepStartVolumes_ + stageFraction*volumeChange;
         if
         (
             returnReduce

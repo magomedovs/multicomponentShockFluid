@@ -11,7 +11,7 @@ import re
 import shutil
 import tempfile
 
-from checkOperatorSplitting import check_close, read_internal, run
+from checkOperatorSplitting import check_close, check_operator_log, read_internal, run
 
 
 CASE = Path(__file__).with_name("SSPRKTemporalConvergence_1D")
@@ -145,6 +145,7 @@ def measure(case, scheme, steps, n_cells, *, spatial_reference, reconstruction="
     times = re.findall(r"^Time = ([\d.eE+-]+)s?$", log, re.M)
     if len(times) != steps or not math.isclose(float(times[-1]), FINAL_TIME, rel_tol=1e-12):
         raise RuntimeError(f"{scheme}: expected the final time {FINAL_TIME:g}, got {times[-1:]}")
+    check_operator_log(log, (("advection", 1),), FINAL_TIME / steps, steps)
 
     for crossing in range(1, CROSSINGS + 1):
         time_name = f"{crossing * DOMAIN_LENGTH / VELOCITY:.12g}"
