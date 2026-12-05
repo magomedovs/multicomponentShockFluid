@@ -74,7 +74,7 @@ void Foam::solvers::multicomponentShockFluid::momentumPredictor()
 
     if (crankNicolson())
     {
-        UEqn += 0.5*diffusionStartU_().internalField();
+        UEqn += (1 - theta)*diffusionStartU_().internalField();
     }
 
     UEqn.relax();
