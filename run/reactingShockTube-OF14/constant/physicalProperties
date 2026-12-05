@@ -18,7 +18,7 @@ thermoType
 {
     type            hePsiThermo;
     mixture         multicomponentMixture; //coefficientWilkeMulticomponentMixture;
-    transport       sutherland; //const;
+    transport       const;
     thermo          janaf;
     energy          sensibleInternalEnergy;
     equationOfState perfectGas;

@@ -16,8 +16,8 @@ OH
     }
     transport
     {
-        As              0;
-        Ts              0;
+        mu              0;
+        Pr              1;
     }
     elements
     {
@@ -42,8 +42,8 @@ H2O2
     }
     transport
     {
-        As              0;
-        Ts              0;
+        mu              0;
+        Pr              1;
     }
     elements
     {
@@ -68,8 +68,8 @@ O2
     }
     transport
     {
-        As              0;
-        Ts              0;
+        mu              0;
+        Pr              1;
     }
     elements
     {
@@ -93,8 +93,8 @@ H2
     }
     transport
     {
-        As              0;
-        Ts              0;
+        mu              0;
+        Pr              1;
     }
     elements
     {
@@ -118,8 +118,8 @@ HO2
     }
     transport
     {
-        As              0;
-        Ts              0;
+        mu              0;
+        Pr              1;
     }
     elements
     {
@@ -144,8 +144,8 @@ O
     }
     transport
     {
-        As              0;
-        Ts              0;
+        mu              0;
+        Pr              1;
     }
     elements
     {
@@ -169,8 +169,8 @@ H2O
     }
     transport
     {
-        As              0;
-        Ts              0;
+        mu              0;
+        Pr              1;
     }
     elements
     {
@@ -195,8 +195,8 @@ H
     }
     transport
     {
-        As              0;
-        Ts              0;
+        mu              0;
+        Pr              1;
     }
     elements
     {
@@ -220,8 +220,8 @@ AR
     }
     transport
     {
-        As              0;
-        Ts              0;
+        mu              0;
+        Pr              1;
     }
     elements
     {
