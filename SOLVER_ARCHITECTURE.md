@@ -18,7 +18,7 @@ diffusionTimeScheme CrankNicolson;  // Euler, CrankNicolson
 
 The defaults are Kurganov and Euler for both time operators.
 `diffusionCorrectors` in the `PIMPLE` dictionary sets the number of coupled
-sweeps in each implicit diffusion half-step. It defaults to two.
+sweeps in the full implicit diffusion step. It defaults to two.
 `ddtSchemes` continues to configure OpenFOAM transport-model equations.
 The split flow integrators use their own time coefficients and require
 global transient time stepping.
@@ -42,18 +42,18 @@ global transient time stepping.
   matrix constraints apply to density, velocity, species, and internal energy.
 - `advanceDiffusion` assembles OpenFOAM stress, species-diffusion, and heat
   matrices, with viscous work included in the total-energy balance.
-  Each half-step uses its own input state and duration. Backward Euler
-  weights the new endpoint by one. Crank–Nicolson caches the old spatial
-  residual before any field changes and averages the two endpoints.
+  The input is the state after the first advection half-step. Backward
+  Euler weights the new endpoint by one. Crank–Nicolson caches the input
+  spatial residual before any field changes and averages the two endpoints.
   Constraints apply to both matrices and resulting fields.
 - `advanceChemistry` calls the selected OpenFOAM reaction model and uses
-  its species and heat-release terms. Integrated OpenFOAM chemistry uses
-  the physical old-time fields and is cached by physical time index.
-  The module evaluates it once at the start of the flow step with the
-  accepted duration. The chemistry/flow coupling is first order.
+  its species and heat-release terms. Each chemistry half-step evaluates
+  rates from its incoming state with its own subcycle index and duration.
+  The solver restores the physical time and field history after forming
+  the reaction sources.
 - The module publishes the ordinary registered primitive fields and the
-  final `phi`. Stage data are local and do not replace physical old-time
-  fields or advance the OpenFOAM time index.
+  final `phi`. OpenFOAM sees one completed physical step for history,
+  function objects, and output.
 
 ## One physical time step
 
@@ -64,8 +64,8 @@ first momentum predictor orchestrates the step with flow and
 thermophysics enabled together.
 
 ```text
-inviscid   chemistry(dt) → advection(dt)
-viscous    chemistry(dt) → diffusion(dt/2) → advection(dt) → diffusion(dt/2)
+inviscid   reaction(dt/2) → advection(dt) → reaction(dt/2)
+viscous    reaction(dt/2) → advection(dt/2) → diffusion(dt) → advection(dt/2) → reaction(dt/2)
 ```
 
 The transport correctors follow the split advance under normal PIMPLE
@@ -75,16 +75,21 @@ The module leaves model correction and function object scheduling with
 dynamic viscosity is zero. It bypasses diffusion and transport prediction
 and correction in this mode. The transport models remain registered for
 reaction models and other consumers.
+The `none` reaction model bypasses both reaction half-steps.
 
 For static meshes and smooth autonomous flow, second-order
 advection/diffusion accuracy requires SSP-RK, Crank–Nicolson, and
 sufficient convergence of the implicit sweeps. Either Euler choice
-limits the corresponding operator to first order. Time-dependent
-boundary conditions and model sources use the physical OpenFOAM time and
-follow the host model's update cadence. For mesh motion, advection uses
-mesh-relative fluxes and volume-weighted stages. The split operators
-use the updated face geometry. Topology and distribution updates map the
-conserved fields between physical steps.
+limits the corresponding operator to first order. Overall reactive
+accuracy also depends on the selected reaction model. Time-dependent
+flow boundary conditions and finite-volume model sources use the physical
+OpenFOAM time and follow the host model's update cadence. On moving meshes,
+inviscid advection spans the initial-to-final volumes. In viscous flow,
+the advection halves span the initial-to-midpoint and midpoint-to-final
+volumes. Both use mesh-relative fluxes. Diffusion uses midpoint volumes
+for its time derivative and the updated face geometry for its spatial terms.
+Topology and distribution updates map the conserved fields between
+physical steps.
 
 The separation of run-time flux selection from time integration follows
 the organization in [blastFoam v12](https://github.com/synthetik-technologies/blastfoam/tree/v12).

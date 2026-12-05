@@ -33,9 +33,18 @@ void Foam::solvers::multicomponentShockFluid::advanceDiffusion
     const scalar dt
 )
 {
+    const scalar theta = diffusionTheta_;
+    Info<< "Advancing diffusion (" << (theta == 1 ? "Euler" : "CrankNicolson")
+        << ", Strang full step), dt = " << dt << " s" << endl;
+
     volScalarField& e = thermo_.he();
-    const scalarField& volumes = mesh.V().primitiveField();
-    const scalarField storage(rho_.primitiveField()*volumes/dt);
+    const scalarField& meshVolumes = mesh.V().primitiveField();
+    // Both advection halves use the midpoint volumes at the diffusion
+    // interface. Spatial matrices still use the frozen face geometry.
+    const scalarField storage
+    (
+        rho_.primitiveField()*(0.5*(stepStartVolumes_ + meshVolumes)/dt)
+    );
     const vectorField startU(U_.primitiveField());
     const scalarField startE(e.primitiveField() + 0.5*magSqr(startU));
 
@@ -53,14 +62,13 @@ void Foam::solvers::multicomponentShockFluid::advanceDiffusion
         return fvc::div(stress.flux() & linearInterpolate(U_));
     };
 
-    const scalar theta = diffusionTheta_;
     const scalar oldWeight = 1 - theta;
     vectorField startMomentumResidual;
     List<scalarField> startSpeciesResidual(Y_.size());
     scalarField startEnergyResidual;
 
     // Models such as Fickian and MaxwellStefan cache their transport
-    // coefficients on prediction. Use each half-step's own input state.
+    // coefficients on prediction. Use the state after the first advection half.
     thermophysicalTransport->predict();
 
     if (oldWeight > 0)
@@ -68,7 +76,7 @@ void Foam::solvers::multicomponentShockFluid::advanceDiffusion
         // Matrix action includes the coupled patch terms once. Save its
         // negative, cell-integrated value before solving for any new field.
         const fvVectorMatrix stress(momentumTransport->divDevTau(U_));
-        startMomentumResidual = -volumes*(stress & U_)().primitiveField();
+        startMomentumResidual = -meshVolumes*(stress & U_)().primitiveField();
 
         forAll(Y_, i)
         {
@@ -79,13 +87,13 @@ void Foam::solvers::multicomponentShockFluid::advanceDiffusion
                     thermophysicalTransport->divj(Y_[i])
                 );
                 startSpeciesResidual[i] =
-                    -volumes*(diffusion & Y_[i])().primitiveField();
+                    -meshVolumes*(diffusion & Y_[i])().primitiveField();
             }
         }
 
         const fvScalarMatrix heat(thermophysicalTransport->divq(e));
         startEnergyResidual =
-            -volumes
+            -meshVolumes
            *((heat & e)().primitiveField() + stressWork(stress)().primitiveField());
     }
 
@@ -132,12 +140,12 @@ void Foam::solvers::multicomponentShockFluid::advanceDiffusion
         closeComposition();
 
         // Solve for e with the new kinetic energy on the left of the
-        // total-energy balance and the half-step input on the right.
+        // total-energy balance and the diffusion input on the right.
         fvScalarMatrix EEqn(theta*thermophysicalTransport->divq(e));
         EEqn.diag() += storage;
         EEqn.source() +=
             storage*(startE - 0.5*magSqr(U_.primitiveField()))
-          - theta*volumes*stressWork(stress)().primitiveField();
+          - theta*meshVolumes*stressWork(stress)().primitiveField();
         if (oldWeight > 0)
         {
             EEqn.source() += oldWeight*startEnergyResidual;

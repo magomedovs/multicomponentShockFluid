@@ -8,7 +8,7 @@ its MPI decomposition by default and accepts `-serial`.
 The solver reads `fluxScheme`, `advectionTimeScheme`, and
 `diffusionTimeScheme` from each case’s `system/fvSchemes`. In viscous
 cases, `PIMPLE.diffusionCorrectors` in `system/fvSolution` controls the
-number of implicit sweeps per diffusion half-step.
+number of implicit sweeps in the full diffusion step.
 
 | Cases | Purpose |
 | --- | --- |

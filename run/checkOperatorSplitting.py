@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run the fixed-mesh SSP-RK and implicit transport regression with Foundation 14."""
+"""Verify split advection, diffusion, and reaction with Foundation 14."""
 
 import cmath
 import math
@@ -184,13 +184,31 @@ def check_close(label, actual, expected, tolerance):
     assert error <= tolerance, f"{label}, max error {error:.6g}, tolerance {tolerance:g}"
 
 
+def check_operator_log(log, operators, dt, steps=1):
+    time_blocks = re.split(r"^Time = .*$", log, flags=re.M)[1:]
+    assert len(time_blocks) == steps, f"Expected {steps} steps, found {len(time_blocks)}"
+    for step, block in enumerate(time_blocks, start=1):
+        advances = re.findall(r"^Advancing (\w+) \([^\n]*\), dt = ([\d.eE+-]+) s$", block, re.M)
+        assert [name for name, _ in advances] == [name for name, _ in operators], block
+        for (name, duration), (_, fraction) in zip(advances, operators):
+            assert math.isclose(float(duration), fraction * dt, rel_tol=1e-5), (
+                f"Step {step} {name} used {duration} s, expected {fraction * dt:g} s"
+            )
+
+
+def flow_operators(viscosity):
+    if viscosity:
+        return [("advection", 0.5), ("diffusion", 1), ("advection", 0.5)]
+    return [("advection", 1)]
+
+
 def run_case(case, scheme, outer, velocity, viscosity):
     create_case(case, scheme, outer, velocity, viscosity)
     run(case, "blockMesh")
     log = run(case, "foamRun")
-    assert len(re.findall(r"^Time = ", log, re.M)) == 1, log
+    check_operator_log(log, flow_operators(viscosity), DELTA_T)
     species_solves = len(re.findall(r"Solving for inertA,", log))
-    assert species_solves == (4 if viscosity else 0), log
+    assert species_solves == (2 if viscosity else 0), log
     if outer > 1:
         actual = re.findall(r"^PIMPLE: Iteration (\d+)", log, re.M)
         assert actual == [str(i + 1) for i in range(outer)], log
@@ -209,15 +227,15 @@ def check_diffusion(case, scheme, outer):
     uy = velocity[1::3]
     species = read_internal(result / "inertA")
 
-    # Two backward-Euler half-steps attenuate a mode of the discrete Laplacian.
+    # One backward-Euler step attenuates a mode of the discrete Laplacian.
     # The small shear amplitude keeps viscous heating from driving appreciable
     # acoustic motion in the intervening advection step.
     laplacian_magnitude = 4 * (NX * math.sin(math.pi / NX)) ** 2
     viscosity = MU / density
-    advance = 0.5 * DELTA_T * viscosity * laplacian_magnitude
-    check_close("shear velocity", uy, [value / (1 + advance)**2 for value in INITIAL_UY], 1e-8)
+    advance = DELTA_T * viscosity * laplacian_magnitude
+    check_close("shear velocity", uy, [value / (1 + advance) for value in INITIAL_UY], 1e-8)
     check_close("tracer mass fraction", species, [
-        0.4 + (value - 0.4) / (1 + advance / PR)**2 for value in INITIAL_Y
+        0.4 + (value - 0.4) / (1 + advance / PR) for value in INITIAL_Y
     ], 1e-9)
     check_close("species closure", [
         a + b for a, b in zip(species, read_internal(result / "inertB"))
@@ -249,6 +267,53 @@ def check_advection(case, scheme, nstages):
     print(f"{scheme} advection with 3 PIMPLE outer correctors: passed")
 
 
+def check_reaction(case, viscosity):
+    # A uniform A-to-B conversion has an analytical solution. Equal species
+    # thermodynamics and zero heat release isolate the reaction operator.
+    rate = 1e4
+    steps = 2
+    start = 0.4
+    create_case(case, "SSPRK2", 3, [(0, 0, 0)] * NCELLS, viscosity)
+    field(case, "inertA", "0 0 0 0 0 0 0", f"uniform {start:g}")
+    field(case, "inertB", "0 0 0 0 0 0 0", f"uniform {1 - start:g}")
+    control = case / "system/controlDict"
+    control.write_text(control.read_text().replace(
+        f"endTime {DELTA_T};", f"endTime {steps * DELTA_T:g};"
+    ))
+    foam_file(case / "constant/reactionProperties", "reactionModel laminar;")
+    foam_file(case / "constant/chemistryProperties", f"""
+chemistryType {{ solver ode; }}
+chemistry on;
+initialChemicalTimeStep 1e-7;
+odeCoeffs {{ solver Rosenbrock34; absTol 1e-12; relTol 1e-9; }}
+reactions
+{{
+    conversion
+    {{
+        type irreversibleArrhenius;
+        reaction "inertA = inertB";
+        A {rate:g};
+        beta 0;
+        Ta 0;
+    }}
+}}
+""")
+    run(case, "blockMesh")
+    log = run(case, "foamRun")
+    check_operator_log(log, (
+        ("chemistry", 0.5),
+        *flow_operators(viscosity),
+        ("chemistry", 0.5),
+    ), DELTA_T, steps)
+    for step in range(1, steps + 1):
+        time = step * DELTA_T
+        result = case / f"{time:g}"
+        fraction = start * math.exp(-rate * time)
+        check_close("reactant decay", read_internal(result / "inertA"), [fraction] * NCELLS, 1e-8)
+        check_close("product growth", read_internal(result / "inertB"), [1 - fraction] * NCELLS, 1e-8)
+    print(f"{case.name}: two reaction half-steps with fresh state each time passed")
+
+
 def main():
     for command in ("blockMesh", "foamRun"):
         if shutil.which(command) is None:
@@ -262,6 +327,8 @@ def main():
             check_close("outer corrector velocity invariance", one_pass[0], three_pass[0], 1e-10)
             check_close("outer corrector tracer invariance", one_pass[1], three_pass[1], 1e-11)
             check_advection(directory / f"{scheme}-advection", scheme, nstages)
+        check_reaction(directory / "viscous-reaction", MU)
+        check_reaction(directory / "inviscid-reaction", 0)
 
 
 if __name__ == "__main__":

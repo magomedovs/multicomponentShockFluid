@@ -336,20 +336,22 @@ void Foam::solvers::multicomponentShockFluid::momentumPredictor()
     }
 
     const scalar dt = runTime.deltaTValue();
-    advanceChemistry(dt);
-    if (!inviscid)
-    {
-        evaluateAdvectiveFlux();
-        advanceDiffusion(0.5*dt);
-    }
+    const scalar halfDt = 0.5*dt;
 
-    advanceAdvection(dt);
-
-    if (!inviscid)
+    advanceChemistry(halfDt, 1);
+    if (inviscid)
     {
-        evaluateAdvectiveFlux();
-        advanceDiffusion(0.5*dt);
+        advanceAdvection(dt, 0, 1);
     }
+    else
+    {
+        advanceAdvection(halfDt, 0, 0.5);
+        evaluateAdvectiveFlux();
+        advanceDiffusion(dt);
+        advanceAdvection(halfDt, 0.5, 1);
+    }
+    advanceChemistry(halfDt, 2);
+
     evaluateAdvectiveFlux();
 }
 

@@ -89,9 +89,14 @@ class multicomponentShockFluid
     void refreshState();
     void closeComposition();
     advectiveFlux::Fluxes evaluateAdvectiveFlux();
-    void advanceAdvection(const scalar dt);
+    void advanceAdvection
+    (
+        const scalar dt,
+        const scalar startFraction,
+        const scalar endFraction
+    );
     void advanceDiffusion(const scalar dt);
-    void advanceChemistry(const scalar dt);
+    void advanceChemistry(const scalar dt, const label halfStep);
 
 public:
 

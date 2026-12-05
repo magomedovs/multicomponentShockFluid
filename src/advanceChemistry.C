@@ -25,6 +25,67 @@ License
 
 #include "multicomponentShockFluid.H"
 #include "fvConstraints.H"
+#include "subCycleTime.H"
+
+namespace Foam
+{
+namespace
+{
+
+// Standard chemistry integrates from oldTime(). Present the incoming split
+// state there temporarily without shifting the physical old-time chain.
+class reactionFieldHistory
+{
+    volScalarField& field_;
+    volScalarField& old_;
+    const label fieldTimeIndex_;
+    const label oldTimeIndex_;
+    scalarField internal_;
+    List<scalarField> boundary_;
+
+public:
+
+    explicit reactionFieldHistory(volScalarField& field)
+    :
+        field_(field),
+        old_(field.oldTimeRef()),
+        fieldTimeIndex_(field.timeIndex()),
+        oldTimeIndex_(old_.timeIndex()),
+        internal_(old_.primitiveField()),
+        boundary_(old_.boundaryField().size())
+    {
+        forAll(boundary_, patchi)
+        {
+            boundary_[patchi] = old_.boundaryField()[patchi];
+        }
+    }
+
+    void useIncomingState(const label timeIndex)
+    {
+        field_.timeIndex() = timeIndex;
+        old_.timeIndex() = timeIndex;
+        old_.primitiveFieldRef() = field_.primitiveField();
+        old_.boundaryFieldRefNoStoreOldTimes() == field_.boundaryField();
+    }
+
+    ~reactionFieldHistory()
+    {
+        // The subcycle clock has already been restored. Set the index before
+        // taking a mutable reference, then restore the original time labels.
+        old_.timeIndex() = field_.time().timeIndex();
+        old_.primitiveFieldRef().transfer(internal_);
+        auto& boundary = old_.boundaryFieldRefNoStoreOldTimes();
+        forAll(boundary_, patchi)
+        {
+            boundary[patchi] == boundary_[patchi];
+        }
+        old_.timeIndex() = oldTimeIndex_;
+        field_.timeIndex() = fieldTimeIndex_;
+    }
+};
+
+}
+}
 
 void Foam::solvers::multicomponentShockFluid::closeComposition()
 {
@@ -54,17 +115,22 @@ void Foam::solvers::multicomponentShockFluid::closeComposition()
 
 void Foam::solvers::multicomponentShockFluid::advanceChemistry
 (
-    const scalar dt
+    const scalar dt,
+    const label halfStep
 )
 {
-    if (reaction->type() == "none")
+    const word& model = reaction->type();
+    if (model == "none")
     {
         return;
     }
 
-    // Integrated reaction models use physical old-time fields and cache
-    // rates by time index. Assemble all rates at the start of this step.
-    reaction->correct();
+    Info<< "Advancing chemistry (" << model << ", half-step " << halfStep
+        << "/2), dt = " << dt << " s" << endl;
+
+    // Reaction closures can read the incoming mass flux.
+    evaluateAdvectiveFlux();
+
     const scalarField storage
     (
         rho_.primitiveField()*mesh.V().primitiveField()/dt
@@ -74,19 +140,47 @@ void Foam::solvers::multicomponentShockFluid::advanceChemistry
     fvScalarMatrix EEqn(e, dimEnergy/dimTime);
     EEqn.diag() = storage;
     EEqn.source() = storage*e.primitiveField();
-    EEqn -= reaction->Qdot();
 
     PtrList<fvScalarMatrix> speciesEqns(Y_.size());
-    forAll(Y_, i)
     {
-        if (thermo_.solveSpecie(i))
+        PtrList<reactionFieldHistory> history(3 + Y_.size());
+        history.set(0, new reactionFieldHistory(rho_));
+        history.set(1, new reactionFieldHistory(p_));
+        history.set(2, new reactionFieldHistory(thermo_.T()));
+        forAll(Y_, i)
         {
-            volScalarField& Yi = Y_[i];
-            speciesEqns.set(i, new fvScalarMatrix(Yi, dimMass/dimTime));
-            fvScalarMatrix& YiEqn = speciesEqns[i];
-            YiEqn.diag() = storage;
-            YiEqn.source() = storage*Yi.primitiveField();
-            YiEqn -= reaction->R(Yi);
+            history.set(3 + i, new reactionFieldHistory(Y_[i]));
+        }
+
+        Time& clock = const_cast<Time&>(runTime);
+        const scalar physicalEndTime = clock.value();
+        subCycleTime chemistryClock(clock, 2);
+
+        // The stock reaction model reads deltaT and caches by timeIndex.
+        // Give each half-step its own index and end time. The subcycle
+        // restores the physical clock before the source matrices are solved.
+        clock.setTime
+        (
+            physicalEndTime - (2 - halfStep)*dt,
+            clock.timeIndex() + halfStep
+        );
+        forAll(history, i)
+        {
+            history[i].useIncomingState(clock.timeIndex());
+        }
+        reaction->correct();
+        EEqn -= reaction->Qdot();
+        forAll(Y_, i)
+        {
+            if (thermo_.solveSpecie(i))
+            {
+                volScalarField& Yi = Y_[i];
+                speciesEqns.set(i, new fvScalarMatrix(Yi, dimMass/dimTime));
+                fvScalarMatrix& YiEqn = speciesEqns[i];
+                YiEqn.diag() = storage;
+                YiEqn.source() = storage*Yi.primitiveField();
+                YiEqn -= reaction->R(Yi);
+            }
         }
     }
 

@@ -7,7 +7,6 @@ From this case directory run ``python3 checkCrankNicolson.py``. The shared
 case-generation helper is imported from ../checkOperatorSplitting.py.
 """
 
-import cmath
 import json
 import math
 from pathlib import Path
@@ -23,7 +22,8 @@ sys.path.insert(0, str(CASE.parent))
 
 from checkOperatorSplitting import (
     CP, DELTA_T, INITIAL_Y, MODE, MOLAR_MASS, NCELLS, NX, PRESSURE,
-    TEMPERATURE, check_close, create_case, field, nonuniform, read_internal, run,
+    TEMPERATURE, check_close, check_operator_log, create_case, field, nonuniform,
+    read_internal, run,
 )
 
 
@@ -42,13 +42,13 @@ def configure(case, scheme, outer, *, ux=0, amplitude=1e-3):
                 diffusion_correctors=DIFFUSION_CORRECTORS)
 
 
-def solve(case, steps=1):
+def solve(case, steps=1, dt=DELTA_T):
     run(case, "blockMesh")
     log = run(case, "foamRun")
+    check_operator_log(log, (("advection", 0.5), ("diffusion", 1), ("advection", 0.5)), dt, steps)
     species_solves = len(re.findall(r"Solving for inertA,", log))
-    assert species_solves == 2 * DIFFUSION_CORRECTORS * steps, (case, species_solves)
-    assert len(re.findall(r"^Time = ", log, re.M)) == steps
-    return case / f"{DELTA_T:g}"
+    assert species_solves == DIFFUSION_CORRECTORS * steps, (case, species_solves)
+    return case / f"{steps * dt:g}"
 
 
 def check_modes(case, scheme, outer):
@@ -59,10 +59,10 @@ def check_modes(case, scheme, outer):
     uy = read_internal(result / "U")[1::3]
     y = read_internal(result / "inertA")
     lap = 4 * (NX * math.sin(math.pi / NX))**2
-    viscous = 0.5 * DELTA_T * MU / density * lap
+    viscous = DELTA_T * MU / density * lap
     cn = lambda z: (1 - 0.5 * z) / (1 + 0.5 * z)
-    check_close("CN shear", uy, [1e-3 * mode.imag * cn(viscous)**2 for mode in MODE], 2e-10)
-    check_close("CN species", y, [0.4 + (v - 0.4) * cn(viscous / .71)**2 for v in INITIAL_Y], 2e-9)
+    check_close("CN shear", uy, [1e-3 * mode.imag * cn(viscous) for mode in MODE], 2e-10)
+    check_close("CN species", y, [0.4 + (v - 0.4) * cn(viscous / .71) for v in INITIAL_Y], 2e-9)
     check_close("mass density", rho, [density] * NCELLS, 1e-8)
     check_close("species closure", [a + b for a, b in zip(y, read_internal(result / "inertB"))],
                 [1] * NCELLS, 1e-12)
@@ -129,7 +129,7 @@ def check_convergence(root):
                 ]))
             path = case / "system/controlDict"
             path.write_text(path.read_text().replace(f"deltaT {DELTA_T};", f"deltaT {DELTA_T/steps:.16g};"))
-            result = solve(case, steps)
+            result = solve(case, steps, dt=DELTA_T/steps)
             observed = (
                 np.array(read_internal(result / "rho")) / RHO - 1,
                 (np.array(read_internal(result / "U"))[::3] - 200) / sound,
@@ -215,7 +215,7 @@ def main():
         restart = check_restart(root)
     OUTPUT.mkdir(parents=True, exist_ok=True)
     (OUTPUT / "verification.json").write_text(json.dumps(dict(
-        diffusion="CrankNicolson", splitting="H(dt/2) D(dt) H(dt/2)",
+        diffusion="CrankNicolson", splitting="A(dt/2) D(dt) A(dt/2)",
         energy_change_J_per_m3=energy_change, thermal_convergence=records,
         restart_max_absolute_differences=restart,
     ), indent=2) + "\n")
