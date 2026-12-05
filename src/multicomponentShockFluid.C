@@ -24,16 +24,10 @@ License
 \*---------------------------------------------------------------------------*/
 
 #include "multicomponentShockFluid.H"
-#include "fvMeshStitcher.H"
-#include "localEulerDdtScheme.H"
-#include "hydrostaticInitialisation.H"
-#include "fvcMeshPhi.H"
-#include "fvcVolumeIntegrate.H"
-#include "fvcReconstruct.H"
-#include "fvcSnGrad.H"
 #include "addToRunTimeSelectionTable.H"
-
-// * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
+#include "linear.H"
+#include "localEulerDdtScheme.H"
+#include "maxwellSlipUFvPatchVectorField.H"
 
 namespace Foam
 {
@@ -44,55 +38,6 @@ namespace solvers
 }
 }
 
-
-// * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
-
-void Foam::solvers::multicomponentShockFluid::correctCoNum(const surfaceScalarField& amaxSf)
-{
-    const scalarField sumAmaxSf(fvc::surfaceSum(amaxSf)().primitiveField());
-
-    CoNum_ =
-        0.5*gMax(sumAmaxSf/mesh.V().primitiveField())*runTime.deltaTValue();
-
-    const scalar meanCoNum =
-        0.5
-       *(gSum(sumAmaxSf)/gSum(mesh.V().primitiveField()))
-       *runTime.deltaTValue();
-
-    Info<< "Courant Number mean: " << meanCoNum
-        << " max: " << CoNum << endl;
-}
-
-
-// * * * * * * * * * * * * * Protected Member Functions  * * * * * * * * * * //
-
-void Foam::solvers::multicomponentShockFluid::clearTemporaryFields()
-{
-    rho_pos.clear();
-    rho_neg.clear();
-
-    rhoU_pos.clear();
-    rhoU_neg.clear();
-
-    U_pos.clear();
-    U_neg.clear();
-
-    p_pos.clear();
-    p_neg.clear();
-
-    a_pos.clear();
-    a_neg.clear();
-
-    aSf.clear();
-
-    aphiv_pos.clear();
-    aphiv_neg.clear();
-
-    devTau.clear();
-}
-
-
-// * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
 Foam::solvers::multicomponentShockFluid::multicomponentShockFluid(fvMesh& mesh)
 :
@@ -114,7 +59,7 @@ Foam::solvers::multicomponentShockFluid::multicomponentShockFluid(fvMesh& mesh)
             IOobject::READ_IF_PRESENT,
             IOobject::AUTO_WRITE
         ),
-        thermo_.renameRho() // thermo_.rho() thermo_.p()*thermo_.psi() thermo_.renameRho()
+        thermo_.renameRho()
     ),
 
     U_
@@ -145,19 +90,11 @@ Foam::solvers::multicomponentShockFluid::multicomponentShockFluid(fvMesh& mesh)
     ),
 
     K("K", 0.5*magSqr(U_)),
-    
-    inviscid
-    (
-        max(thermo_.mu().primitiveField()) > 0
-        ? false
-        : true
-    ),
-    
+
+    inviscid(gMax(thermo_.mu().primitiveField()) <= 0),
+
     momentumTransport
     (
-//        inviscid
-//        ? autoPtr<compressibleMomentumTransportModel>(nullptr)
-//        : compressible::momentumTransportModel::New
         compressible::momentumTransportModel::New
         (
             rho_,
@@ -166,16 +103,13 @@ Foam::solvers::multicomponentShockFluid::multicomponentShockFluid(fvMesh& mesh)
             thermo_
         )
     ),
-    
+
     Y_(thermo_.Y()),
 
     reaction(reactionModel::New(thermo_, momentumTransport())),
 
     thermophysicalTransport
     (
-//        inviscid
-//      ? autoPtr<fluidMulticomponentThermophysicalTransportModel>(nullptr)
-//      : fluidMulticomponentThermophysicalTransportModel::New
         fluidMulticomponentThermophysicalTransportModel::New
         (
             momentumTransport(),
@@ -183,10 +117,9 @@ Foam::solvers::multicomponentShockFluid::multicomponentShockFluid(fvMesh& mesh)
         )
     ),
 
-    fluxScheme
-    (
-        mesh.schemes().lookupOrDefault<word>("fluxScheme", "Kurganov")
-    ),
+    advectionScheme_(AdvectionScheme::Euler),
+    diffusionTheta_(1),
+    diffusionCorrectors_(2),
 
     thermo(thermo_),
     p(p_),
@@ -195,98 +128,185 @@ Foam::solvers::multicomponentShockFluid::multicomponentShockFluid(fvMesh& mesh)
     phi(phi_),
     Y(Y_)
 {
-    
-    //inviscid = true; 
-    
     thermo.validate(type(), "e");
-
-    if (momentumTransport.valid())
+    momentumTransport->validate();
+    if (!inviscid)
     {
-        momentumTransport->validate();
         mesh.schemes().setFluxRequired(U.name());
     }
 
-    fluxPredictor();
+    readSplitControls();
+    storeTimeHistory();
+    correctCoNum(evaluateAdvectiveFlux().waveSpeed());
+}
 
-    if (transient())
+
+Foam::solvers::multicomponentShockFluid::~multicomponentShockFluid() = default;
+
+
+void Foam::solvers::multicomponentShockFluid::readSplitControls()
+{
+    const fvSchemes& schemes = mesh.schemes();
+    if (schemes.steady() || fv::localEulerDdt::enabled(mesh))
     {
-        const surfaceScalarField amaxSf
-        (
-            max(mag(aphiv_pos()), mag(aphiv_neg()))
-        );
-
-        correctCoNum(amaxSf);
+        FatalIOErrorInFunction(schemes)
+            << "multicomponentShockFluid requires global transient time stepping"
+            << exit(FatalIOError);
     }
-    else if (LTS)
-    {
-        Info<< "Using LTS" << endl;
 
-        trDeltaT = tmp<volScalarField>
-        (
-            new volScalarField
-            (
-                IOobject
-                (
-                    fv::localEulerDdt::rDeltaTName,
-                    runTime.name(),
-                    mesh,
-                    IOobject::READ_IF_PRESENT,
-                    IOobject::AUTO_WRITE
-                ),
-                mesh,
-                dimensionedScalar(dimless/dimTime, 1),
-                extrapolatedCalculatedFvPatchScalarField::typeName
-            )
-        );
+    const word fluxScheme(schemes.lookupOrDefault<word>("fluxScheme", "Kurganov"));
+    if (!flux_.valid() || fluxScheme != fluxScheme_)
+    {
+        flux_ = advectiveFlux::New(fluxScheme);
+        fluxScheme_ = fluxScheme;
+    }
+
+    const word advection
+    (
+        schemes.lookupOrDefault<word>("advectionTimeScheme", "Euler")
+    );
+    if (advection == "Euler")
+    {
+        advectionScheme_ = AdvectionScheme::Euler;
+    }
+    else if (advection == "SSPRK2")
+    {
+        advectionScheme_ = AdvectionScheme::SSPRK2;
+    }
+    else if (advection == "SSPRK3")
+    {
+        advectionScheme_ = AdvectionScheme::SSPRK3;
+    }
+    else if (advection == "SSPRK43")
+    {
+        advectionScheme_ = AdvectionScheme::SSPRK43;
+    }
+    else
+    {
+        FatalIOErrorInFunction(schemes)
+            << "Unknown advectionTimeScheme " << advection
+            << ". Valid schemes are Euler, SSPRK2, SSPRK3, and SSPRK43."
+            << exit(FatalIOError);
+    }
+
+    const word diffusion
+    (
+        schemes.lookupOrDefault<word>("diffusionTimeScheme", "Euler")
+    );
+    if (diffusion == "Euler")
+    {
+        diffusionTheta_ = 1;
+    }
+    else if (diffusion == "CrankNicolson")
+    {
+        diffusionTheta_ = 0.5;
+    }
+    else
+    {
+        FatalIOErrorInFunction(schemes)
+            << "Unknown diffusionTimeScheme " << diffusion
+            << ". Valid schemes are Euler and CrankNicolson."
+            << exit(FatalIOError);
+    }
+
+    diffusionCorrectors_ =
+        pimple.dict().lookupOrDefault<label>("diffusionCorrectors", 2);
+    if (diffusionCorrectors_ < 1)
+    {
+        FatalIOErrorInFunction(pimple.dict())
+            << "diffusionCorrectors must be at least one" << exit(FatalIOError);
     }
 }
 
 
-// * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
+void Foam::solvers::multicomponentShockFluid::storeTimeHistory()
+{
+    rho_.oldTime();
+    U_.oldTime();
+    thermo_.he().oldTime();
+    thermo_.T().oldTime();
+    p_.oldTime();
+    K.oldTime();
+    phi_.oldTime();
+    forAll(Y_, i)
+    {
+        Y_[i].oldTime();
+    }
+}
 
-Foam::solvers::multicomponentShockFluid::~multicomponentShockFluid()
-{}
+
+void Foam::solvers::multicomponentShockFluid::refreshState()
+{
+    forAll(Y_, i)
+    {
+        Y_[i].correctBoundaryConditions();
+    }
+    // Maxwell slip uses the stress correction when it updates its coefficients.
+    tmp<fvVectorMatrix> stress;
+    if
+    (
+        !inviscid
+     && !mesh.foundObject<surfaceVectorField>
+        (
+            IOobject::groupName("devTauCorrFlux", U_.group())
+        )
+    )
+    {
+        for (const fvPatchVectorField& patch : U_.boundaryField())
+        {
+            if (isA<maxwellSlipUFvPatchVectorField>(patch))
+            {
+                stress = momentumTransport->divDevTau(U_);
+                break;
+            }
+        }
+    }
+
+    U_.correctBoundaryConditions();
+    thermo_.he().correctBoundaryConditions();
+    K = 0.5*magSqr(U_);
+    thermo_.correct();
+    pressureCorrector();
+}
 
 
-// * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
+Foam::solvers::advectiveFlux::Fluxes
+Foam::solvers::multicomponentShockFluid::evaluateAdvectiveFlux()
+{
+    const volScalarField c
+    (
+        "c",
+        sqrt(thermo_.Cp()/(thermo_.Cv()*thermo_.psi()))
+    );
+    auto fluxes = flux_->evaluate(rho_, U_, p_, thermo_.he(), c, Y_);
+    phi_ = fluxes.mass();
+    return fluxes;
+}
+
 
 void Foam::solvers::multicomponentShockFluid::preSolve()
 {
-    {
-        const surfaceScalarField amaxSf
-        (
-            max(mag(aphiv_pos()), mag(aphiv_neg()))
-        );
-
-        if (transient())
-        {
-            correctCoNum(amaxSf);
-        }
-        else if (LTS)
-        {
-            setRDeltaT(amaxSf);
-        }
-    }
-
+    readSplitControls();
     fvModels().preUpdateMesh();
-
-    if (mesh.topoChanging() || mesh.stitcher().stitches())
-    {
-        pos.clear();
-        neg.clear();
-
-        clearTemporaryFields();
-    }
-
-    // Update the mesh for topology change, mesh to mesh mapping
-    mesh_.update();
+    updateMesh();
+    stepStartVolumes_ = mesh.V().primitiveField();
+    correctCoNum(evaluateAdvectiveFlux().waveSpeed());
 }
 
 
 void Foam::solvers::multicomponentShockFluid::prePredictor()
 {
-    fluxPredictor();
-    correctDensity();
+    if (pimple.flow() != pimple.thermophysics())
+    {
+        FatalIOErrorInFunction(pimple.dict())
+            << "The split conservative advance requires flow and thermophysics "
+            << "to be enabled together." << exit(FatalIOError);
+    }
+
+    if (pimple.firstIter())
+    {
+        storeTimeHistory();
+    }
 }
 
 
@@ -305,6 +325,38 @@ void Foam::solvers::multicomponentShockFluid::thermophysicalTransportPredictor()
     {
         thermophysicalTransport->predict();
     }
+}
+
+
+void Foam::solvers::multicomponentShockFluid::momentumPredictor()
+{
+    if (!pimple.firstIter())
+    {
+        return;
+    }
+
+    const scalar dt = runTime.deltaTValue();
+    advanceChemistry(dt);
+    if (!inviscid)
+    {
+        evaluateAdvectiveFlux();
+        advanceDiffusion(0.5*dt);
+    }
+
+    advanceAdvection(dt);
+
+    if (!inviscid)
+    {
+        evaluateAdvectiveFlux();
+        advanceDiffusion(0.5*dt);
+    }
+    evaluateAdvectiveFlux();
+}
+
+
+void Foam::solvers::multicomponentShockFluid::thermophysicalPredictor()
+{
+    // Momentum, species and energy share the same conservative advance.
 }
 
 
@@ -328,6 +380,5 @@ void Foam::solvers::multicomponentShockFluid::thermophysicalTransportCorrector()
 
 void Foam::solvers::multicomponentShockFluid::postSolve()
 {}
-
 
 // ************************************************************************* //
