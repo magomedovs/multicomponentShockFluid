@@ -38,6 +38,8 @@ The split mode supports fixed meshes with a global transient timestep and no den
 
 Run the cases in `run/` with their `Allrun` scripts after building the module. For `reactingShockTube-OF14`, use `./Allrun -serial` for a single process or `./Allrun` for the configured MPI decomposition.
 
+The [shockTube](run/shockTube) and [forwardStep](run/forwardStep) cases adapt the OpenFOAM Foundation 14 shock-fluid tutorials to a single inert species with SSPRK43. Run `./Allrun` in either case for serial execution or `./Allrun-parallel` for two MPI ranks.
+
 With OpenFOAM 14 loaded and the module built, run `python3 run/checkOperatorSplitting.py` to check the RK stage counts, implicit diffusion, and the effect of PIMPLE outer iterations.
 
 Run `python3 run/SSPRKCrankNicolson_1D/checkCrankNicolson.py` (requires NumPy) to check CN modal attenuation, viscous-work energy conservation, PIMPLE invariance, and second-order temporal convergence of a coupled acoustic/thermal wave against the exact linearised discrete spatial operator. The report is saved in `run/SSPRKConvergenceAnalysis_1D/CrankNicolson`. The [SSPRKCrankNicolson_1D](run/SSPRKCrankNicolson_1D) case provides serial and parallel launchers with CN enabled.
