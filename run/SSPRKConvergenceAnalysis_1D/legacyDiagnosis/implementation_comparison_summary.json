@@ -1,0 +1,317 @@
+{
+  "case": {
+    "cells": 128,
+    "advective_cfl": 0.2,
+    "delta_t": 3.125e-06,
+    "crossings": 10,
+    "reconstruction": "vanLeer/vanLeerV"
+  },
+  "parent_commit": "c09e8ca",
+  "ssprk_commit": "f3cacea",
+  "parent_vs_current": {
+    "1": {
+      "time": 3.125e-06,
+      "max_absolute_difference": {
+        "rho": 0.0,
+        "U": 0.0,
+        "p": 1.0186340659856796e-10,
+        "T": 1.1368683772161603e-13,
+        "inertA": 0.0,
+        "inertB": 0.0
+      },
+      "density_rms": 4.763045751347727e-06,
+      "max_pressure_deviation": 0.009000205303891562
+    },
+    "10": {
+      "time": 3.125e-05,
+      "max_absolute_difference": {
+        "rho": 1.1102230246251565e-15,
+        "U": 3.410605131648481e-13,
+        "p": 1.0186340659856796e-10,
+        "T": 2.2737367544323206e-13,
+        "inertA": 2.7755575615628914e-16,
+        "inertB": 3.3306690738754696e-16
+      },
+      "density_rms": 3.807973997705917e-05,
+      "max_pressure_deviation": 0.06698607699945569
+    },
+    "6400": {
+      "time": 0.02,
+      "max_absolute_difference": {
+        "rho": 1.22635599180132e-05,
+        "U": 0.0038561967922987606,
+        "p": 1.4567095524107572,
+        "T": 0.0008663216573836507,
+        "inertA": 1.0123367499836888e-07,
+        "inertB": 1.0123367510939119e-07
+      },
+      "density_rms": 0.3963952624885662,
+      "max_pressure_deviation": 54671.47567909409
+    }
+  },
+  "one_stage_vs_current": {
+    "1": {
+      "legacy": {
+        "status": "completed",
+        "time": 3.125e-06,
+        "ranges": {
+          "rho": [
+            1.010320986955689,
+            1.23476163106695
+          ],
+          "U": [
+            0.0,
+            500.000012401659
+          ],
+          "p": [
+            99999.99100326271,
+            100000.0090002053
+          ],
+          "T": [
+            272.7347402367868,
+            333.3221788435102
+          ],
+          "inertA": [
+            0.2957480162818473,
+            0.5123483187023063
+          ],
+          "inertB": [
+            0.4876516812976937,
+            0.7042519837181527
+          ]
+        }
+      },
+      "singleStage": {
+        "status": "completed",
+        "time": 3.125e-06,
+        "ranges": {
+          "rho": [
+            1.010320986955689,
+            1.23476163106695
+          ],
+          "U": [
+            0.0,
+            500.0000124016589
+          ],
+          "p": [
+            99999.99357084677,
+            100000.0064291532
+          ],
+          "T": [
+            272.7347402367868,
+            333.3221788435102
+          ],
+          "inertA": [
+            0.2957480162818473,
+            0.5123483187023065
+          ],
+          "inertB": [
+            0.4876516812976935,
+            0.7042519837181527
+          ]
+        }
+      },
+      "max_absolute_difference": {
+        "rho": 1.1102230246251565e-15,
+        "U": 2.2737367544323206e-13,
+        "p": 0.00257105210039299,
+        "T": 8.356484499927319e-06,
+        "inertA": 2.220446049250313e-16,
+        "inertB": 3.3306690738754696e-16
+      },
+      "max_relative_difference": {
+        "rho": 8.99139555920457e-16,
+        "U": 4.547473396072213e-16,
+        "p": 2.571051868993043e-08,
+        "T": 2.507029243874757e-08,
+        "inertA": 4.333860321576415e-16,
+        "inertB": 4.729371234839759e-16
+      }
+    },
+    "10": {
+      "legacy": {
+        "status": "completed",
+        "time": 3.125e-05,
+        "ranges": {
+          "rho": [
+            1.010344458815803,
+            1.234738136972823
+          ],
+          "U": [
+            0.0,
+            500.0001243091006
+          ],
+          "p": [
+            99999.93316969591,
+            100000.0669860769
+          ],
+          "T": [
+            272.7399241348978,
+            333.314423922709
+          ],
+          "inertA": [
+            0.295770925952994,
+            0.5123028564423804
+          ],
+          "inertB": [
+            0.4876971435576196,
+            0.704229074047006
+          ]
+        }
+      },
+      "singleStage": {
+        "status": "completed",
+        "time": 3.125e-05,
+        "ranges": {
+          "rho": [
+            1.01034445887432,
+            1.234738137021413
+          ],
+          "U": [
+            0.0,
+            500.000124199469
+          ],
+          "p": [
+            99999.93571700151,
+            100000.0644419004
+          ],
+          "T": [
+            272.7399242571,
+            333.3144241459167
+          ],
+          "inertA": [
+            0.2957709259529906,
+            0.512302856442376
+          ],
+          "inertB": [
+            0.4876971435576239,
+            0.7042290740470094
+          ]
+        }
+      },
+      "max_absolute_difference": {
+        "rho": 9.866139016878606e-10,
+        "U": 1.3398845908341173e-06,
+        "p": 0.0025550048012519255,
+        "T": 8.350086602604279e-06,
+        "inertA": 1.073791056072082e-11,
+        "inertB": 1.0737855049569589e-11
+      },
+      "max_relative_difference": {
+        "rho": 7.990470790079567e-10,
+        "U": 2.6797685154290063e-09,
+        "p": 2.5550030897555912e-08,
+        "T": 2.5051680945378312e-08,
+        "inertA": 2.0960083329007422e-11,
+        "inertB": 1.5247673584196353e-11
+      }
+    },
+    "6400": {
+      "legacy": {
+        "status": "completed",
+        "time": 0.02,
+        "ranges": {
+          "rho": [
+            0.5196359637244172,
+            2.145539182744465
+          ],
+          "U": [
+            0.0,
+            615.8663667048554
+          ],
+          "p": [
+            70862.70620257263,
+            154671.5065169215
+          ],
+          "T": [
+            165.2849304778739,
+            577.3486292809579
+          ],
+          "inertA": [
+            0.295826505193532,
+            0.5122359925028704
+          ],
+          "inertB": [
+            0.4877640074971296,
+            0.704173494806468
+          ]
+        }
+      },
+      "singleStage": {
+        "status": "completed",
+        "time": 0.02,
+        "ranges": {
+          "rho": [
+            0.5153010261294351,
+            2.388357583617084
+          ],
+          "U": [
+            0.0,
+            648.3365893617541
+          ],
+          "p": [
+            61108.02075611374,
+            157914.4333422371
+          ],
+          "T": [
+            171.2561475368693,
+            564.543965316309
+          ],
+          "inertA": [
+            0.2958265051933117,
+            0.5122359925032935
+          ],
+          "inertB": [
+            0.4877640074967065,
+            0.7041734948066883
+          ]
+        }
+      },
+      "max_absolute_difference": {
+        "rho": 0.69392890767712,
+        "U": 232.3160090615781,
+        "p": 71683.43021468127,
+        "T": 136.3131211627525,
+        "inertA": 0.014494771545125407,
+        "inertB": 0.014494771545125462
+      },
+      "max_relative_difference": {
+        "rho": 0.32342868089198973,
+        "U": 0.3772182109969191,
+        "p": 0.4634559514479087,
+        "T": 0.23610192221729137,
+        "inertA": 0.028297057913290194,
+        "inertB": 0.020584091352528318
+      }
+    }
+  },
+  "one_step_initialized_K_history_vs_one_stage": {
+    "rho": 1.1102230246251565e-15,
+    "U": 2.2737367544323206e-13,
+    "p": 1.0186340659856796e-10,
+    "T": 2.2737367544323206e-13,
+    "inertA": 2.220446049250313e-16,
+    "inertB": 3.3306690738754696e-16
+  },
+  "long_run_diagnostics": {
+    "legacy": {
+      "normalized_density_rms": 0.39639507451869316,
+      "max_pressure_deviation_Pa": 54671.50651692151
+    },
+    "singleStage": {
+      "normalized_density_rms": 0.4370470561069001,
+      "max_pressure_deviation_Pa": 57914.43334223711
+    },
+    "parent": {
+      "normalized_density_rms": 0.3963952624885662,
+      "max_pressure_deviation_Pa": 54671.47567909409
+    }
+  },
+  "source_findings": [
+    "Legacy physical equations and explicit flux formulas algebraically match c09e8ca.",
+    "Energy matrix source accumulation changed from old-time internal energy minus flux divergence minus kinetic ddt to old-time internal energy minus kinetic ddt minus flux divergence; not bitwise identical.",
+    "Both parent and current legacy construct K from U but do not initialize K.oldTime before first momentum update.",
+    "Initializing K.oldTime in scratch constructor removes first-step pressure/temperature discrepancy against conservative one-stage FE to roundoff.",
+    "Single conservative FE stage remains inaccurate after ten crossings, so first-step K history alone does not explain the sustained vanLeer instability."
+  ]
+}

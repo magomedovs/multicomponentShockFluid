@@ -17,3 +17,13 @@ linux*
 postprocess/
 
 log.*
+
+# Regenerated SSP-RK convergence outputs
+/run/SSPRKConvergenceAnalysis_1D/plots/
+/run/SSPRKConvergenceAnalysis_1D/CrankNicolson/verification.json
+/run/SSPRKConvergenceAnalysis_1D/CrankNicolson/launcher_verification.json
+/run/SSPRKConvergenceAnalysis_1D/legacyDiagnosis/independent_euler_results.json
+/run/SSPRKConvergenceAnalysis_1D/legacyDiagnosis/pressure_seed_results.json
+/run/SSPRKConvergenceAnalysis_1D/stockShockFluid_CFL_0.2/comparison.csv
+/run/SSPRKConvergenceAnalysis_1D/stockShockFluid_CFL_0.2/convergence.csv
+/run/SSPRKConvergenceAnalysis_1D/stockShockFluid_CFL_0.2/measurements.json

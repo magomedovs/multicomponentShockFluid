@@ -1,0 +1,25 @@
+--- a/src/fluxPredictor.C
++++ b/src/fluxPredictor.C
+@@ -62,8 +62,8 @@
+     const surfaceScalarField rPsi_pos(interpolate(rPsi, pos(), T.name()));
+     const surfaceScalarField rPsi_neg(interpolate(rPsi, neg(), T.name()));
+ 
+-    p_pos = surfaceScalarField::New("p_pos", rho_pos()*rPsi_pos);
+-    p_neg = surfaceScalarField::New("p_neg", rho_neg()*rPsi_neg);
++    p_pos = surfaceScalarField::New("p_pos", interpolate(p_, pos(), T.name()));
++    p_neg = surfaceScalarField::New("p_neg", interpolate(p_, neg(), T.name()));
+ 
+     surfaceScalarField phiv_pos("phiv_pos", U_pos() & mesh.Sf());
+     surfaceScalarField phiv_neg("phiv_neg", U_neg() & mesh.Sf());
+@@ -156,8 +156,9 @@
+ Foam::solvers::multicomponentShockFluid::energyFlux() const
+ {
+     const volScalarField& e = thermo.he();
+-    const surfaceScalarField e_pos(interpolate(e, pos(), thermo.T().name()));
+-    const surfaceScalarField e_neg(interpolate(e, neg(), thermo.T().name()));
++    const volScalarField rhoe((splitEnabled() ? rho : rho.oldTime())*e);
++    const surfaceScalarField e_pos(interpolate(rhoe, pos(), thermo.T().name())/rho_pos());
++    const surfaceScalarField e_neg(interpolate(rhoe, neg(), thermo.T().name())/rho_neg());
+ 
+     tmp<surfaceScalarField> flux = surfaceScalarField::New
+     (

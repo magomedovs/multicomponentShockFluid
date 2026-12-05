@@ -1,0 +1,19 @@
+{
+  "implementation": "Stock OpenFOAM Foundation shockFluid",
+  "build": "14-0dc18906914a",
+  "docker_image": "my_openfoam_org:14",
+  "cfl": 0.2,
+  "cfl_definition": "initial advective U*deltaT/deltaX",
+  "crossings": 10,
+  "final_time": 0.02,
+  "outer_correctors": 1,
+  "ddt": "Euler",
+  "rho_reconstruction": "vanLeer",
+  "U_reconstruction": "vanLeerV",
+  "T_reconstruction": "vanLeer",
+  "thermo": "pureMixture, hConst, perfectGas, sensibleInternalEnergy",
+  "Cp": 1040,
+  "molWeight": 28,
+  "mu": 0,
+  "comparison_note": "The original two species have identical properties; stock shockFluid tests the same flow wave with one pure gas and does not transport composition."
+}

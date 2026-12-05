@@ -1,0 +1,590 @@
+{
+  "commit": "380050e",
+  "openfoam": "Foundation 14",
+  "zero_viscosity_advection": [
+    {
+      "transport": "constant",
+      "scheme": "legacy",
+      "diffusion": "Euler",
+      "outer": 1,
+      "tracer_max_error": 1.1102230246251565e-16,
+      "closure_error": 1.1102230246251565e-16,
+      "pressure_max_error": 0.0,
+      "temperature_max_error": 0.0
+    },
+    {
+      "transport": "constant",
+      "scheme": "SSPRK2",
+      "diffusion": "Euler",
+      "outer": 1,
+      "tracer_max_error": 1.6653345369377348e-16,
+      "closure_error": 1.1102230246251565e-16,
+      "pressure_max_error": 0.0,
+      "temperature_max_error": 0.0
+    },
+    {
+      "transport": "constant",
+      "scheme": "SSPRK2",
+      "diffusion": "CN",
+      "outer": 1,
+      "tracer_max_error": 1.6653345369377348e-16,
+      "closure_error": 1.1102230246251565e-16,
+      "pressure_max_error": 0.0,
+      "temperature_max_error": 0.0
+    },
+    {
+      "transport": "constant",
+      "scheme": "SSPRK2",
+      "diffusion": "CN",
+      "outer": 4,
+      "tracer_max_error": 1.6653345369377348e-16,
+      "closure_error": 1.1102230246251565e-16,
+      "pressure_max_error": 0.0,
+      "temperature_max_error": 0.0
+    },
+    {
+      "transport": "constant",
+      "scheme": "SSPRK3",
+      "diffusion": "CN",
+      "outer": 1,
+      "tracer_max_error": 1.6653345369377348e-16,
+      "closure_error": 1.1102230246251565e-16,
+      "pressure_max_error": 0.0,
+      "temperature_max_error": 0.0
+    },
+    {
+      "transport": "constant",
+      "scheme": "SSPRK3",
+      "diffusion": "CN",
+      "outer": 4,
+      "tracer_max_error": 1.6653345369377348e-16,
+      "closure_error": 1.1102230246251565e-16,
+      "pressure_max_error": 0.0,
+      "temperature_max_error": 0.0
+    },
+    {
+      "transport": "constant",
+      "scheme": "SSPRK43",
+      "diffusion": "CN",
+      "outer": 1,
+      "tracer_max_error": 1.6653345369377348e-16,
+      "closure_error": 1.1102230246251565e-16,
+      "pressure_max_error": 0.0,
+      "temperature_max_error": 0.0
+    },
+    {
+      "transport": "constant",
+      "scheme": "SSPRK43",
+      "diffusion": "CN",
+      "outer": 4,
+      "tracer_max_error": 1.6653345369377348e-16,
+      "closure_error": 1.1102230246251565e-16,
+      "pressure_max_error": 0.0,
+      "temperature_max_error": 0.0
+    },
+    {
+      "transport": "sutherland_As0",
+      "scheme": "legacy",
+      "diffusion": "Euler",
+      "outer": 1,
+      "tracer_max_error": 1.1102230246251565e-16,
+      "closure_error": 1.1102230246251565e-16,
+      "pressure_max_error": 0.0,
+      "temperature_max_error": 0.0
+    },
+    {
+      "transport": "sutherland_As0",
+      "scheme": "SSPRK2",
+      "diffusion": "Euler",
+      "outer": 1,
+      "tracer_max_error": 1.6653345369377348e-16,
+      "closure_error": 1.1102230246251565e-16,
+      "pressure_max_error": 0.0,
+      "temperature_max_error": 0.0
+    },
+    {
+      "transport": "sutherland_As0",
+      "scheme": "SSPRK2",
+      "diffusion": "CN",
+      "outer": 1,
+      "tracer_max_error": 1.6653345369377348e-16,
+      "closure_error": 1.1102230246251565e-16,
+      "pressure_max_error": 0.0,
+      "temperature_max_error": 0.0
+    },
+    {
+      "transport": "sutherland_As0",
+      "scheme": "SSPRK2",
+      "diffusion": "CN",
+      "outer": 4,
+      "tracer_max_error": 1.6653345369377348e-16,
+      "closure_error": 1.1102230246251565e-16,
+      "pressure_max_error": 0.0,
+      "temperature_max_error": 0.0
+    },
+    {
+      "transport": "sutherland_As0",
+      "scheme": "SSPRK3",
+      "diffusion": "CN",
+      "outer": 1,
+      "tracer_max_error": 1.6653345369377348e-16,
+      "closure_error": 1.1102230246251565e-16,
+      "pressure_max_error": 0.0,
+      "temperature_max_error": 0.0
+    },
+    {
+      "transport": "sutherland_As0",
+      "scheme": "SSPRK3",
+      "diffusion": "CN",
+      "outer": 4,
+      "tracer_max_error": 1.6653345369377348e-16,
+      "closure_error": 1.1102230246251565e-16,
+      "pressure_max_error": 0.0,
+      "temperature_max_error": 0.0
+    },
+    {
+      "transport": "sutherland_As0",
+      "scheme": "SSPRK43",
+      "diffusion": "CN",
+      "outer": 1,
+      "tracer_max_error": 1.6653345369377348e-16,
+      "closure_error": 1.1102230246251565e-16,
+      "pressure_max_error": 0.0,
+      "temperature_max_error": 0.0
+    },
+    {
+      "transport": "sutherland_As0",
+      "scheme": "SSPRK43",
+      "diffusion": "CN",
+      "outer": 4,
+      "tracer_max_error": 1.6653345369377348e-16,
+      "closure_error": 1.1102230246251565e-16,
+      "pressure_max_error": 0.0,
+      "temperature_max_error": 0.0
+    },
+    {
+      "transport": "sutherland_both0",
+      "scheme": "legacy",
+      "diffusion": "Euler",
+      "outer": 1,
+      "tracer_max_error": 1.1102230246251565e-16,
+      "closure_error": 1.1102230246251565e-16,
+      "pressure_max_error": 0.0,
+      "temperature_max_error": 0.0
+    },
+    {
+      "transport": "sutherland_both0",
+      "scheme": "SSPRK2",
+      "diffusion": "Euler",
+      "outer": 1,
+      "tracer_max_error": 1.6653345369377348e-16,
+      "closure_error": 1.1102230246251565e-16,
+      "pressure_max_error": 0.0,
+      "temperature_max_error": 0.0
+    },
+    {
+      "transport": "sutherland_both0",
+      "scheme": "SSPRK2",
+      "diffusion": "CN",
+      "outer": 1,
+      "tracer_max_error": 1.6653345369377348e-16,
+      "closure_error": 1.1102230246251565e-16,
+      "pressure_max_error": 0.0,
+      "temperature_max_error": 0.0
+    },
+    {
+      "transport": "sutherland_both0",
+      "scheme": "SSPRK2",
+      "diffusion": "CN",
+      "outer": 4,
+      "tracer_max_error": 1.6653345369377348e-16,
+      "closure_error": 1.1102230246251565e-16,
+      "pressure_max_error": 0.0,
+      "temperature_max_error": 0.0
+    },
+    {
+      "transport": "sutherland_both0",
+      "scheme": "SSPRK3",
+      "diffusion": "CN",
+      "outer": 1,
+      "tracer_max_error": 1.6653345369377348e-16,
+      "closure_error": 1.1102230246251565e-16,
+      "pressure_max_error": 0.0,
+      "temperature_max_error": 0.0
+    },
+    {
+      "transport": "sutherland_both0",
+      "scheme": "SSPRK3",
+      "diffusion": "CN",
+      "outer": 4,
+      "tracer_max_error": 1.6653345369377348e-16,
+      "closure_error": 1.1102230246251565e-16,
+      "pressure_max_error": 0.0,
+      "temperature_max_error": 0.0
+    },
+    {
+      "transport": "sutherland_both0",
+      "scheme": "SSPRK43",
+      "diffusion": "CN",
+      "outer": 1,
+      "tracer_max_error": 1.6653345369377348e-16,
+      "closure_error": 1.1102230246251565e-16,
+      "pressure_max_error": 0.0,
+      "temperature_max_error": 0.0
+    },
+    {
+      "transport": "sutherland_both0",
+      "scheme": "SSPRK43",
+      "diffusion": "CN",
+      "outer": 4,
+      "tracer_max_error": 1.6653345369377348e-16,
+      "closure_error": 1.1102230246251565e-16,
+      "pressure_max_error": 0.0,
+      "temperature_max_error": 0.0
+    }
+  ],
+  "Ts0_nonzero_As_shear": {
+    "amplification": 0.9965341017174398,
+    "max_error": 2.168404344971009e-19
+  },
+  "chemistry": {
+    "description": "Uniform periodic, equal molecular weights, synthetic first-order A to B conversion, 20 steps with three PIMPLE correctors",
+    "delta_t": 0.0001,
+    "thermoneutral": [
+      {
+        "transport": "const zero",
+        "scheme": "legacy",
+        "diffusion": "Euler",
+        "chem": "on",
+        "yA": 0.3274922970027755,
+        "expected": 0.3274923012311928,
+        "error": 4.228417282980956e-09
+      },
+      {
+        "transport": "const zero",
+        "scheme": "legacy",
+        "diffusion": "Euler",
+        "chem": "off",
+        "yA": 0.4,
+        "expected": 0.4,
+        "error": 0.0
+      },
+      {
+        "transport": "const zero",
+        "scheme": "SSPRK2",
+        "diffusion": "Euler",
+        "chem": "on",
+        "yA": 0.3274922970027762,
+        "expected": 0.3274923012311928,
+        "error": 4.22841656133599e-09
+      },
+      {
+        "transport": "const zero",
+        "scheme": "SSPRK2",
+        "diffusion": "Euler",
+        "chem": "off",
+        "yA": 0.4,
+        "expected": 0.4,
+        "error": 0.0
+      },
+      {
+        "transport": "const zero",
+        "scheme": "SSPRK2",
+        "diffusion": "CrankNicolson",
+        "chem": "on",
+        "yA": 0.327492297002775,
+        "expected": 0.3274923012311928,
+        "error": 4.228417782581317e-09
+      },
+      {
+        "transport": "const zero",
+        "scheme": "SSPRK2",
+        "diffusion": "CrankNicolson",
+        "chem": "off",
+        "yA": 0.4,
+        "expected": 0.4,
+        "error": 0.0
+      },
+      {
+        "transport": "sutherland zero",
+        "scheme": "legacy",
+        "diffusion": "Euler",
+        "chem": "on",
+        "yA": 0.3274922970027755,
+        "expected": 0.3274923012311928,
+        "error": 4.228417282980956e-09
+      },
+      {
+        "transport": "sutherland zero",
+        "scheme": "legacy",
+        "diffusion": "Euler",
+        "chem": "off",
+        "yA": 0.4,
+        "expected": 0.4,
+        "error": 0.0
+      },
+      {
+        "transport": "sutherland zero",
+        "scheme": "SSPRK2",
+        "diffusion": "Euler",
+        "chem": "on",
+        "yA": 0.3274922970027762,
+        "expected": 0.3274923012311928,
+        "error": 4.22841656133599e-09
+      },
+      {
+        "transport": "sutherland zero",
+        "scheme": "SSPRK2",
+        "diffusion": "Euler",
+        "chem": "off",
+        "yA": 0.4,
+        "expected": 0.4,
+        "error": 0.0
+      },
+      {
+        "transport": "sutherland zero",
+        "scheme": "SSPRK2",
+        "diffusion": "CrankNicolson",
+        "chem": "on",
+        "yA": 0.327492297002775,
+        "expected": 0.3274923012311928,
+        "error": 4.228417782581317e-09
+      },
+      {
+        "transport": "sutherland zero",
+        "scheme": "SSPRK2",
+        "diffusion": "CrankNicolson",
+        "chem": "off",
+        "yA": 0.4,
+        "expected": 0.4,
+        "error": 0.0
+      },
+      {
+        "transport": "sutherland Ts0",
+        "scheme": "legacy",
+        "diffusion": "Euler",
+        "chem": "on",
+        "yA": 0.3274922970027752,
+        "expected": 0.3274923012311928,
+        "error": 4.2284175605367125e-09
+      },
+      {
+        "transport": "sutherland Ts0",
+        "scheme": "legacy",
+        "diffusion": "Euler",
+        "chem": "off",
+        "yA": 0.4000000000000001,
+        "expected": 0.4,
+        "error": 5.551115123125783e-17
+      },
+      {
+        "transport": "sutherland Ts0",
+        "scheme": "SSPRK2",
+        "diffusion": "Euler",
+        "chem": "on",
+        "yA": 0.3274922970027758,
+        "expected": 0.3274923012311928,
+        "error": 4.228416949914049e-09
+      },
+      {
+        "transport": "sutherland Ts0",
+        "scheme": "SSPRK2",
+        "diffusion": "Euler",
+        "chem": "off",
+        "yA": 0.4000000000000002,
+        "expected": 0.4,
+        "error": 1.6653345369377348e-16
+      },
+      {
+        "transport": "sutherland Ts0",
+        "scheme": "SSPRK2",
+        "diffusion": "CrankNicolson",
+        "chem": "on",
+        "yA": 0.3274922970027757,
+        "expected": 0.3274923012311928,
+        "error": 4.228417060936351e-09
+      },
+      {
+        "transport": "sutherland Ts0",
+        "scheme": "SSPRK2",
+        "diffusion": "CrankNicolson",
+        "chem": "off",
+        "yA": 0.4000000000000011,
+        "expected": 0.4,
+        "error": 1.0547118733938987e-15
+      }
+    ],
+    "formation_energy_contrast": [
+      {
+        "transport": "const zero",
+        "scheme": "legacy",
+        "diffusion": "Euler",
+        "chem": "on",
+        "yA": 0.3274922970027765,
+        "expected": 0.3274923012311928,
+        "error": 4.228416283780234e-09,
+        "temperature": 300.0975805686685,
+        "expectedT": 300.09758056866855,
+        "pressure": 100032.5268562228
+      },
+      {
+        "transport": "const zero",
+        "scheme": "legacy",
+        "diffusion": "Euler",
+        "chem": "off",
+        "yA": 0.4,
+        "expected": 0.4,
+        "error": 0.0,
+        "temperature": 300.0,
+        "expectedT": 300.0,
+        "pressure": 100000.0
+      },
+      {
+        "transport": "const zero",
+        "scheme": "SSPRK2",
+        "diffusion": "Euler",
+        "chem": "on",
+        "yA": 0.3274922970027767,
+        "expected": 0.3274923012311928,
+        "error": 4.228416061735629e-09,
+        "temperature": 300.0975805686685,
+        "expectedT": 300.09758056866855,
+        "pressure": 100032.5268562228
+      },
+      {
+        "transport": "const zero",
+        "scheme": "SSPRK2",
+        "diffusion": "Euler",
+        "chem": "off",
+        "yA": 0.4,
+        "expected": 0.4,
+        "error": 0.0,
+        "temperature": 300.0,
+        "expectedT": 300.0,
+        "pressure": 100000.0
+      },
+      {
+        "transport": "const zero",
+        "scheme": "SSPRK2",
+        "diffusion": "CrankNicolson",
+        "chem": "on",
+        "yA": 0.3274922970027759,
+        "expected": 0.3274923012311928,
+        "error": 4.228416894402898e-09,
+        "temperature": 300.0975805686685,
+        "expectedT": 300.09758056866855,
+        "pressure": 100032.5268562228
+      },
+      {
+        "transport": "const zero",
+        "scheme": "SSPRK2",
+        "diffusion": "CrankNicolson",
+        "chem": "off",
+        "yA": 0.4,
+        "expected": 0.4,
+        "error": 0.0,
+        "temperature": 300.0,
+        "expectedT": 300.0,
+        "pressure": 100000.0
+      },
+      {
+        "transport": "sutherland zero",
+        "scheme": "legacy",
+        "diffusion": "Euler",
+        "chem": "on",
+        "yA": 0.3274922970027765,
+        "expected": 0.3274923012311928,
+        "error": 4.228416283780234e-09,
+        "temperature": 300.0975805686685,
+        "expectedT": 300.09758056866855,
+        "pressure": 100032.5268562228
+      },
+      {
+        "transport": "sutherland zero",
+        "scheme": "legacy",
+        "diffusion": "Euler",
+        "chem": "off",
+        "yA": 0.4,
+        "expected": 0.4,
+        "error": 0.0,
+        "temperature": 300.0,
+        "expectedT": 300.0,
+        "pressure": 100000.0
+      },
+      {
+        "transport": "sutherland zero",
+        "scheme": "SSPRK2",
+        "diffusion": "Euler",
+        "chem": "on",
+        "yA": 0.3274922970027767,
+        "expected": 0.3274923012311928,
+        "error": 4.228416061735629e-09,
+        "temperature": 300.0975805686685,
+        "expectedT": 300.09758056866855,
+        "pressure": 100032.5268562228
+      },
+      {
+        "transport": "sutherland zero",
+        "scheme": "SSPRK2",
+        "diffusion": "Euler",
+        "chem": "off",
+        "yA": 0.4,
+        "expected": 0.4,
+        "error": 0.0,
+        "temperature": 300.0,
+        "expectedT": 300.0,
+        "pressure": 100000.0
+      },
+      {
+        "transport": "sutherland zero",
+        "scheme": "SSPRK2",
+        "diffusion": "CrankNicolson",
+        "chem": "on",
+        "yA": 0.3274922970027759,
+        "expected": 0.3274923012311928,
+        "error": 4.228416894402898e-09,
+        "temperature": 300.0975805686685,
+        "expectedT": 300.09758056866855,
+        "pressure": 100032.5268562228
+      },
+      {
+        "transport": "sutherland zero",
+        "scheme": "SSPRK2",
+        "diffusion": "CrankNicolson",
+        "chem": "off",
+        "yA": 0.4,
+        "expected": 0.4,
+        "error": 0.0,
+        "temperature": 300.0,
+        "expectedT": 300.0,
+        "pressure": 100000.0
+      }
+    ]
+  },
+  "two_rank": {
+    "uniform_sutherland_As_and_Ts_zero": {
+      "rho": 0.0,
+      "U": 0.0,
+      "p": 0.0,
+      "T": 0.0,
+      "inertA": 2.220446049250313e-16,
+      "inertB": 1.1102230246251565e-16
+    },
+    "mixed_viscosity_setup": "Periodic, SSPRK2/CN, one half pure A with mu=0, the other pure B with mu=1; simple decomposition along x",
+    "mixed_viscosity_original": {
+      "exit_code": 15,
+      "error": "MPI_ERR_TRUNCATE at first CN diffusion step"
+    },
+    "mixed_viscosity_global_max_prototype": {
+      "change": "Replace max(thermo_.mu().primitiveField()) with gMax(thermo_.mu().primitiveField()) in the constructor",
+      "serial_vs_parallel_max_absolute_difference": {
+        "rho": 0.0,
+        "U": 5.185346895138587e-15,
+        "p": 0.0,
+        "T": 0.0,
+        "inertA": 1.0408340855860843e-17,
+        "inertB": 0.0
+      }
+    }
+  }
+}
