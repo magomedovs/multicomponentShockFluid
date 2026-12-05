@@ -38,259 +38,94 @@ See also
 #ifndef multicomponentShockFluid_H
 #define multicomponentShockFluid_H
 
+#include "advectiveFlux.H"
 #include "basicFluidSolver.H"
 #include "compressibleMomentumTransportModel.H"
-
+#include "fluidMulticomponentThermophysicalTransportModel.H"
 #include "psiMulticomponentThermo.H"
 #include "reactionModel.H"
-#include "fluidMulticomponentThermophysicalTransportModel.H"
-
-
-// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 namespace Foam
 {
 namespace solvers
 {
 
-/*---------------------------------------------------------------------------*\
-                          Class multicomponentShockFluid Declaration
-\*---------------------------------------------------------------------------*/
-
 class multicomponentShockFluid
 :
     public basicFluidSolver
 {
+    autoPtr<psiMulticomponentThermo> thermoPtr_;
+    psiMulticomponentThermo& thermo_;
+    volScalarField& p_;
+    volScalarField rho_;
+    volVectorField U_;
+    surfaceScalarField phi_;
+    volScalarField K;
+    const bool inviscid;
+    autoPtr<compressible::momentumTransportModel> momentumTransport;
+    PtrList<volScalarField>& Y_;
+    autoPtr<reactionModel> reaction;
+    autoPtr<fluidMulticomponentThermophysicalTransportModel>
+        thermophysicalTransport;
 
-protected:
+    enum class AdvectionScheme
+    {
+        Euler,
+        SSPRK2,
+        SSPRK3,
+        SSPRK43
+    };
 
-    // Thermophysical properties
+    autoPtr<advectiveFlux> flux_;
+    word fluxScheme_;
+    AdvectionScheme advectionScheme_;
+    scalar diffusionTheta_;
+    label diffusionCorrectors_;
+    scalarField stepStartVolumes_;
 
-        //- Pointer to the fluid thermophysical properties
-        autoPtr<psiMulticomponentThermo> thermoPtr_;
-
-        //- Reference to the fluid thermophysical properties
-        psiMulticomponentThermo& thermo_;
-
-        //- Reference to the pressure field
-        volScalarField& p_;
-
-        //- The continuity density field
-        volScalarField rho_;
-
-
-    // Kinematic properties
-
-        //- Velocity field
-        volVectorField U_;
-
-        //- Mass-flux field
-        surfaceScalarField phi_;
-
-        //- Kinetic energy field
-        //  Used in the energy equation
-        volScalarField K;
-
-        
-        // Momentum transport
-        
-        bool inviscid;
-        
-        //- Pointer to the momentum transport model
-        autoPtr<compressible::momentumTransportModel> momentumTransport;
-        
-
-    // Composition
-
-        PtrList<volScalarField>& Y_;
-
-
-    // Reactions
-
-        autoPtr<reactionModel> reaction;
-
-        
-    // Thermophysical transport
-
-        autoPtr<fluidMulticomponentThermophysicalTransportModel>
-            thermophysicalTransport;
-
-
-    // Controls
-
-        word fluxScheme;
-
-
-    // Cached temporary fields
-
-        tmp<surfaceScalarField> pos;
-        tmp<surfaceScalarField> neg;
-
-        tmp<surfaceScalarField> rho_pos;
-        tmp<surfaceScalarField> rho_neg;
-
-        tmp<surfaceVectorField> rhoU_pos;
-        tmp<surfaceVectorField> rhoU_neg;
-
-        tmp<surfaceVectorField> U_pos;
-        tmp<surfaceVectorField> U_neg;
-
-        tmp<surfaceScalarField> p_pos;
-        tmp<surfaceScalarField> p_neg;
-
-        tmp<surfaceScalarField> a_pos;
-        tmp<surfaceScalarField> a_neg;
-
-        tmp<surfaceScalarField> aSf;
-
-        tmp<surfaceScalarField> aphiv_pos;
-        tmp<surfaceScalarField> aphiv_neg;
-
-        tmp<surfaceVectorField> devTau;
-
-        //- Optional LTS reciprocal time-step field
-        tmp<volScalarField> trDeltaT;
-
-
-private:
-
-    // Private Member Functions
-
-        //- Set rDeltaT for LTS
-        void setRDeltaT(const surfaceScalarField& amaxSf);
-
-        //- Correct the cached Courant numbers
-        void correctCoNum(const surfaceScalarField& amaxSf);
-
-        //- Construct the continuity equation and correct the density
-        void correctDensity();
-
-        //- Interpolate field vf according to direction dir
-        template<class Type>
-        inline tmp<SurfaceField<Type>> interpolate
-        (
-            const VolField<Type>& vf,
-            const surfaceScalarField& dir,
-            const word& reconFieldName = word::null
-        )
-        {
-            tmp<SurfaceField<Type>> tsf
-            (
-                fvc::interpolate
-                (
-                    vf,
-                    dir,
-                    "reconstruct("
-                  + (reconFieldName != word::null ? reconFieldName : vf.name())
-                  + ')'
-                )
-            );
-
-            SurfaceField<Type>& sf = tsf.ref();
-
-            sf.rename(vf.name() + '_' + dir.name());
-
-            return tsf;
-        }
-
-        void fluxPredictor();
-
-        void clearTemporaryFields();
-
+    void readSplitControls();
+    void updateMesh();
+    void storeTimeHistory();
+    void refreshState();
+    void closeComposition();
+    advectiveFlux::Fluxes evaluateAdvectiveFlux();
+    void advanceAdvection(const scalar dt);
+    void advanceDiffusion(const scalar dt);
+    void advanceChemistry(const scalar dt);
 
 public:
 
-    // Public Data
+    const psiMulticomponentThermo& thermo;
+    const volScalarField& p;
+    const volScalarField& rho;
+    const volVectorField& U;
+    const surfaceScalarField& phi;
+    const PtrList<volScalarField>& Y;
 
-        //- Reference to the fluid thermophysical properties
-        const psiMulticomponentThermo& thermo;
-
-        //- Reference to the pressure field
-        const volScalarField& p;
-
-        //- Reference to the continuity density field
-        const volScalarField& rho;
-
-        //- Reference to the velocity field
-        const volVectorField& U;
-
-        //- Reference to the mass-flux field
-        const surfaceScalarField& phi;
-
-        //- Reference to the composition
-        const PtrList<volScalarField>& Y;
-
-    //- Runtime type information
     TypeName("multicomponentShockFluid");
 
+    explicit multicomponentShockFluid(fvMesh& mesh);
+    multicomponentShockFluid(const multicomponentShockFluid&) = delete;
+    ~multicomponentShockFluid() override;
 
-    // Constructors
+    void preSolve() override;
+    void moveMesh() override;
+    void motionCorrector() override;
+    void prePredictor() override;
+    void momentumTransportPredictor() override;
+    void thermophysicalTransportPredictor() override;
+    void momentumPredictor() override;
+    void thermophysicalPredictor() override;
+    void pressureCorrector() override;
+    void momentumTransportCorrector() override;
+    void thermophysicalTransportCorrector() override;
+    void postSolve() override;
 
-        //- Construct from region mesh
-        multicomponentShockFluid(fvMesh& mesh);
-
-        //- Disallow default bitwise copy construction
-        multicomponentShockFluid(const multicomponentShockFluid&) = delete;
-
-
-    //- Destructor
-    virtual ~multicomponentShockFluid();
-
-
-    // Member Functions
-
-        //- Called at the start of the time-step, before the PIMPLE loop
-        virtual void preSolve();
-
-        //- Called at the start of the PIMPLE loop to move the mesh
-        virtual void moveMesh();
-
-        //- Corrections that follow mesh motion
-        virtual void motionCorrector();
-
-        //- Called at the start of the PIMPLE loop
-        virtual void prePredictor();
-
-        //- Predict the momentum transport
-        virtual void momentumTransportPredictor();
-
-        //- Predict thermophysical transport
-        virtual void thermophysicalTransportPredictor();
-
-        //- Construct and optionally solve the momentum equation
-        virtual void momentumPredictor();
-
-        //- Construct and solve the energy equation,
-        //  convert to temperature
-        //  and update thermophysical and transport properties
-        virtual void thermophysicalPredictor();
-
-        //- Construct and solve the pressure equation in the PISO loop
-        virtual void pressureCorrector();
-
-        //- Correct the momentum transport
-        virtual void momentumTransportCorrector();
-
-        //- Correct the thermophysical transport
-        virtual void thermophysicalTransportCorrector();
-
-        //- Called after the PIMPLE loop at the end of the time-step
-        virtual void postSolve();
-
-
-    // Member Operators
-
-        //- Disallow default bitwise assignment
-        void operator=(const multicomponentShockFluid&) = delete;
+    void operator=(const multicomponentShockFluid&) = delete;
 };
 
-
-// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
-
-} // End namespace solvers
-} // End namespace Foam
-
-// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+}
+}
 
 #endif
 
