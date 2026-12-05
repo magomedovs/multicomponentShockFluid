@@ -1,0 +1,35 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  =========                 |
+  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
+   \\    /   O peration     | Website:  https://openfoam.org
+    \\  /    A nd           | Version:  14
+     \\/     M anipulation  |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    location    "system";
+    object      sampleAlongLine;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+type                sets;
+libs                ("libsampling.so");
+
+setFormat           raw;
+interpolationScheme cell;
+fields              (rho U p T air);
+
+sets
+(
+    line
+    {
+        type            lineCell;
+        axis            x;
+        start           (-5 0 0);
+        end             (5 0 0);
+    }
+);
+
+// ************************************************************************* //

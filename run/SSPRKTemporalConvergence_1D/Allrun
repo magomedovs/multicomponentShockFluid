@@ -1,0 +1,18 @@
+#!/bin/sh
+set -e
+cd "${0%/*}" || exit 1
+. "${WM_PROJECT_DIR:?}/bin/tools/RunFunctions"
+
+paraFoam -builtin -touch
+
+runApplication blockMesh
+if [ "${1:-}" = "-parallel" ]
+then
+    runApplication decomposePar
+    runParallel foamRun
+    runApplication reconstructPar -noZero
+else
+    runApplication foamRun
+fi
+
+runApplication -s sampleAlongLine foamPostProcess -latestTime -func sampleAlongLine

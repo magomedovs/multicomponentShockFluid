@@ -15,3 +15,5 @@ run `foamRun`. Set `fluxScheme`, `advectionTimeScheme`, and
 Kurganov for fluxes and Euler for both time operators.
 
 [Solver architecture and case controls](SOLVER_ARCHITECTURE.md)
+
+[Example cases and verification scripts](run/README.md)

@@ -1,12 +1,16 @@
 #!/bin/sh
+set -e
 cd "${0%/*}" || exit                                # Run from this directory
-. ${WM_PROJECT_DIR:?}/bin/tools/RunFunctions        # Tutorial run functions
+. "${WM_PROJECT_DIR:?}/bin/tools/RunFunctions"      # Tutorial run functions
 #------------------------------------------------------------------------------
 
-paraFoam -builtin -touch
-
-./Allpre
-runParallel $(getApplication)
-./Allpost
+./Allpre "$@"
+if [ "${1:-}" = "-serial" ]
+then
+    runApplication foamRun
+else
+    runParallel foamRun
+fi
+./Allpost "$@"
 
 #------------------------------------------------------------------------------

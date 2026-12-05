@@ -6,8 +6,7 @@ cd ${0%/*} || exit 1    # run from this directory
 
 paraFoam -builtin -touch
 
-cp -r 0.Opened 0/
-# cp -r 0.Closed 0/
+[ -d 0 ] || cp -r 0.Opened 0
 
 ./Allmesh
 # ./Allmesh.big
