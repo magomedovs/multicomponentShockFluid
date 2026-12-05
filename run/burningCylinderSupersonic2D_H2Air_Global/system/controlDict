@@ -22,7 +22,7 @@ startTime       0;
 
 stopAt          endTime;
 
-endTime         8e-6;   // start with upwind scheme
+endTime         5e-5; //8e-6;   // start with upwind scheme
 // endTime         2e-3;   // continue with 2nd order scheme
 
 deltaT          1e-8;
@@ -47,7 +47,7 @@ runTimeModifiable true;
 
 adjustTimeStep  yes;
 
-maxCo           0.3;
+maxCo           1.;
 
 maxDeltaT       1;
 

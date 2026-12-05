@@ -46,6 +46,6 @@ runTimeModifiable true;
 
 adjustTimeStep  yes;
 
-maxCo           0.2;
+maxCo           1.;
 
 // ************************************************************************* //

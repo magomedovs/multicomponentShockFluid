@@ -1,0 +1,26 @@
+#!/bin/bash -e
+cd ${0%/*} || exit 1    # run from this directory
+
+# Source tutorial run functions
+. $WM_PROJECT_DIR/bin/tools/RunFunctions
+
+for field in 0/*.orig; do
+    [ -f "${field%.orig}" ] || cp "$field" "${field%.orig}"
+done
+
+paraFoam -builtin -touch
+
+runApplication blockMesh
+
+runApplication createPatch
+
+runApplication setFields
+
+## Parallel
+runApplication decomposePar
+
+runParallel foamRun
+
+# runApplication reconstructPar
+
+#------------------------------------------------------------------------------

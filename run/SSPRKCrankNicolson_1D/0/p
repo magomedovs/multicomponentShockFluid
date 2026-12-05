@@ -1,0 +1,56 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  =========                 |
+  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
+   \\    /   O peration     | Website:  https://openfoam.org
+    \\  /    A nd           | Version:  14
+     \\/     M anipulation  |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    format      ascii;
+    class       volScalarField;
+    object      p;
+}
+
+dimensions      [1 -1 -2 0 0 0 0];
+
+
+internalField
+{
+    type            coded;
+
+    codeInclude
+    #{
+        #include "mathematicalConstants.H"
+    #};
+
+    evaluate
+    #{
+        forAll(field, celli)
+        {
+            const scalar phase = constant::mathematical::twoPi*C[celli].x();
+            field[celli] = 100000*(1 + 1e-6*Foam::cos(phase));
+        }
+    #};
+}
+
+
+boundaryField
+{
+    left
+    {
+        type            cyclic;
+    }
+
+    right
+    {
+        type            cyclic;
+    }
+
+    emptyWalls
+    {
+        type            empty;
+    }
+}
+
+// ************************************************************************* //
