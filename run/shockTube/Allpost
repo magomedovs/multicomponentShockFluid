@@ -1,0 +1,13 @@
+#!/bin/sh
+set -e
+cd "${0%/*}" || exit 1
+. "${WM_PROJECT_DIR:?}/bin/tools/RunFunctions"
+#------------------------------------------------------------------------------
+
+if [ "${1:-}" = "-parallel" ]
+then
+    runApplication reconstructPar -noZero
+fi
+runApplication -s sampleAlongLine foamPostProcess -latestTime -func sampleAlongLine
+
+#------------------------------------------------------------------------------
