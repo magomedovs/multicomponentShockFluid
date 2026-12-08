@@ -15,6 +15,12 @@ lnInclude/
 linux*
 
 postprocess/
+processor*
+polyMesh/
+extendedFeatureEdgeMesh/
+*.eMesh
+dynamicCode/
+*.foam
 
 # Generated case and benchmark outputs
 /run/**/log.*
