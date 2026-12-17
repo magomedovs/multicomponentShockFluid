@@ -1,4 +1,5 @@
 /*---------------------------------------------------------------------------*\
+  Copyright (C) 2026 Shamil Magomedov
   Crank-Nicolson reference residuals for split implicit transport.
   These are evaluated once, before any diffusion equation changes its field.
 \*---------------------------------------------------------------------------*/
