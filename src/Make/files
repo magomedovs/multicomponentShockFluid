@@ -1,3 +1,5 @@
+# Copyright (C) 2025 Shamil Magomedov
+
 setRDeltaT.C
 moveMesh.C
 fluxPredictor.C
