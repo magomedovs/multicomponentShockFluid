@@ -15,3 +15,8 @@ lnInclude/
 linux*
 
 postprocess/
+dynamicCode/
+polyMesh/
+processor*
+log.*
+*.foam
